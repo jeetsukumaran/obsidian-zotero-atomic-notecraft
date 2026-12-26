@@ -31,8 +31,6 @@ All three plugins connect Zotero material to writing in Obsidian, with different
 - **[ZotLit](https://zotlit.com/):** Read and annotate in Obsidian, work with literature notes and live query views, and bring excerpts and citations into drafts.
 - **[ZotFlow](https://zotflow.peterduan.dev/concepts):** Read and annotate in Obsidian, synchronize Zotero edits, and write in preserved sections of per-item notes or separate notes linked to them.
 
-[Compare the workflows](#comparison-with-other-plugins).
-
 </details>
 
 ## Workbenches
@@ -124,24 +122,6 @@ Install through Obsidian's [community plugins](https://obsidian.md/help/communit
 5. Open the resulting Annotation notes, then link or embed them in your own writing.
 
 To carry your classifications into the vault, configure tag and collection mappings for properties, linked topic notes, and backlinks. **Bibliographic notes**, **Comment notes**, and **Annotation notes** settings control the generated notes. Explicit regeneration updates existing generated content.
-
-## Documentation
-
-- [Quick start](#quick-start).
-- [Workbench overview](#workbenches).
-- [Contributing](CONTRIBUTING.md).
-
-## Comparison with other plugins
-
-| | Zotero Atomic Notecraft | [ZotLit](https://zotlit.com/) | [ZotFlow](https://zotflow.peterduan.dev/) |
-| --- | --- | --- | --- |
-| Thinking and writing | Read, annotate, and tag in Zotero; search, atomize, link, and synthesize in Obsidian in fine-grained note units (bibliographic, child note, annotation). | Read and annotate PDFs in Obsidian; develop literature notes, compare papers in live views, and insert excerpts and citations into drafts. | Read and annotate in Obsidian; develop per-Reference notes with synchronized Zotero content and preserved personal writing, then link them into broader synthesis notes. |
-| Browsing and workspace | Five workbenches: **References, Child notes, Attachments, Annotations, Tags**. Shared filters, grouping, previews, flags, and actions on selections. | Library view, PDF reader, annotation sidebar, and [live query views](https://zotlit.com/docs/how-to/use-query-files) for items, attachments, and annotations, with filtering, grouping, and embedding. | [Library and collection tree](https://zotflow.peterduan.dev/reading-and-annotating) with items, attachments, and child notes; PDF/EPUB/HTML reader and child-note editor. |
-| Zotero → Obsidian note mapping | **Bibliographic notes** (Zotero top-level items), **Annotation notes** (individual Zotero annotations), and **Comment notes** (Zotero child notes), each as separate vault files. | [Literature notes](https://zotlit.com/docs/how-to/create-and-open-notes) (Zotero top-level items) with metadata and live annotations; [separate Markdown imports](https://zotlit.com/docs/how-to/import-zotero-notes) for Zotero child and standalone notes. | [Per-item notes](https://zotflow.peterduan.dev/source-notes) (Zotero top-level items) contain metadata, annotations, and child notes. Child notes and annotation comments occupy editable, synchronized regions; personal writing uses preserved local regions. |
-| Single or bulk generation and updates | Generate or regenerate notes for one record or a selection in bulk, including filtered or flagged records. Templates and mappings run during generation. | Create or update literature notes singly or in bulk; import child notes singly or in bulk. [Live annotation views update automatically](https://zotlit.com/docs/how-to/keep-notes-updated); imported child-note files update on re-import. | Generate one item's note or batch-create notes for a collection or library. Existing notes refresh after sync, annotation, or child-note changes; manual single and bulk refresh are also available. |
-| Metadata and naming | Map tags, collections, and record fields to properties, titles, and paths. Group or combine tag names in views; preview Zotero tag renames, find-and-replace operations, deletions, and color changes. | [Map Zotero fields and tags to note properties](https://zotlit.com/docs/how-to/configure-frontmatter-properties); profiles set filenames, folders, and update rules. [Edit annotation tags and colors](https://zotlit.com/docs/how-to/edit-pdf-annotations) in Obsidian and save to Zotero. | [Liquid templates](https://zotflow.peterduan.dev/template-guide) map metadata and tags into note properties, paths, and content. Edit item tags in Obsidian and synchronize them to Zotero; custom vault properties remain local. |
-| Links and reuse | Link or embed individual anchor notes. Tag and collection mappings can create topic notes and **links in both directions** between them and Bibliographic, Annotation, or Comment notes. Generated notes also link to Zotero. | Literature notes link to imported child notes; [insert annotation excerpts into drafts](https://zotlit.com/docs/how-to/use-annotation-view), embed live query views, and use citations to open literature notes. [Related-item properties](https://zotlit.com/docs/reference/templates/frontmatter) connect literature notes. | Link or embed annotation blocks and link to per-item notes from drafts. Templates can link related Zotero items; attachment and annotation links open the built-in reader or Zotero. |
-| Zotero access and edits | Use the local HTTP API for reads and edits, with local database access as a backup for browsing. | Read the local Zotero database. Annotation and tag edits use Zotero's local API; the Companion add-on supports live updates and commands initiated in Zotero. | Use the Zotero Web API with a local offline cache. Optional two-way synchronization covers annotations, child notes, and tags. |
 
 ## License
 
