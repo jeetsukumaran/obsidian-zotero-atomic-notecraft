@@ -104,6 +104,24 @@ describe('Tags workbench projection', () => {
     expect(buildTagRecords(catalog, settings, undefined, 'manual').some(tag => tag.name === 'topic/a')).toBe(false);
   });
 
+  it('retains available assignment identities before scope filtering, including empty types and conflated duplicates', async () => {
+    const { catalog, settings } = taggedFixture();
+    const scoped = buildTagRecords(catalog, settings, new Set(['user-12345:SOLOFILE']));
+    const rows = await projectTags(scoped, templates, settings);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.records).toEqual({ references: ['user-12345:SOLOFILE'], attachments: ['user-12345:SOLOFILE'], comments: [], annotations: [] });
+    expect(rows[0]!.availableRecords.comments).toEqual(['user-12345:COMMENT1']);
+    expect(rows[0]!.availableRecords.annotations).toEqual(['user-12345:ANNOT001', 'user-12345:ANNOT002']);
+    expect(rows[0]!.availableRecords.references).not.toContain('group-7:GROUP001');
+    const unions = await projectTags(buildTagRecords(catalog, settings, new Set(['user-12345:PARENT01'])), templates, settings,
+      { conflate: template('{{ tag.name | downcase }}') });
+    expect(unions[0]!.availableRecords.attachments).toHaveLength(2);
+    expect(unions[0]!.records.attachments).toEqual(['user-12345:ATTACH01']);
+    const automatic = buildTagRecords(catalog, settings, new Set(['user-12345:PARENT01']), 'automatic');
+    expect(automatic[0]!.availableRecords.references).toEqual(['user-12345:PARENT01']);
+    expect(automatic[0]!.availableRecords.comments).toEqual([]);
+  });
+
   it('does not restore globally excluded tag names through color settings', () => {
     const { catalog, settings } = taggedFixture();
     settings.globalFilters.tags.exclusions.rules = [{ field: 'tag', predicate: 'equals', value: 'Topic/A' }];

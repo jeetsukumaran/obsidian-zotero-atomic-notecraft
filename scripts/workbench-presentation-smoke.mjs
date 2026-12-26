@@ -82,6 +82,7 @@ export async function verifyWorkbenchPresentation({ page, context, pluginID, art
   const reference = view.locator('.tabulator-row[data-zotero-item="user-12345:PARENT01"]');
   await reference.getByRole('button', { name: 'Expand children', exact: true }).click();
   for (const kind of ['comments', 'annotations']) {
+    await view.getByRole('tab', { name: new RegExp(`^${kind === 'comments' ? 'Child notes' : 'Annotations'} \\(`) }).click();
     const section = view.locator(`.zan-reference-${kind}`);
     const toggle = section.getByRole('checkbox', { name: 'Compact view', exact: true });
     await toggle.check();
@@ -89,6 +90,7 @@ export async function verifyWorkbenchPresentation({ page, context, pluginID, art
   }
   await reference.getByRole('button', { name: 'Collapse children', exact: true }).click();
   await reference.getByRole('button', { name: 'Expand children', exact: true }).click();
+  await view.getByRole('tab', { name: /^Child notes \(/ }).click();
   await expect(view.locator('.zan-reference-comments').getByRole('checkbox', { name: 'Compact view', exact: true })).toBeChecked();
   checks.push('Embedded Child notes and Annotations have independent compact toggles retained across collapsing their Reference.');
 

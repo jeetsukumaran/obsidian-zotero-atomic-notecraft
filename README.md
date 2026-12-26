@@ -43,7 +43,7 @@ Five workbenches offer filters, search, previews, configurable columns, and acti
 
 Start with the paper, book, or other top-level Zotero item. A Reference can also be a standalone attachment or note.
 
-- Expand a Reference to inspect its child notes, attachments, and annotations together.
+- Expand any Reference to switch between Child notes, Attachments, and Annotations tabs, including empty types.
 - Generate Bibliographic notes, copy citations, and export bibliographies.
 
 ![References workbench with an expanded Reference and its related records](docs/assets/references.png)
@@ -82,10 +82,24 @@ Turn the concepts you highlighted and tagged in Zotero into reusable anchors for
 
 Resurface material by concept or category, and manage the names that organize your library.
 
-- See assignment counts and expand a tag into its References, Child notes, Attachments, and Annotations.
+- See assignment counts and expand a tag into References, Child notes, Attachments, and Annotations tabs.
 - Group tags by name components or combine names virtually without changing Zotero; preview library-wide renames, find-and-replace operations, deletions, and color changes.
 
 ![Tags workbench with assignment counts and expanded annotations](docs/assets/tags.png)
+
+Each record tab shows **shown/available** counts. All tabs remain visible, while
+only the selected tab displays its table. A new expansion selects the first tab
+with matching records; subsequent filtering, refreshes, and workspace restoration
+retain your chosen tab, even if it becomes empty. Use Left/Right or Home/End to
+move between tab buttons, then Enter or Space to select one.
+
+For References, the available count includes that Reference's children before
+sidebar tag filtering. For Tags, it includes direct assignments to the represented
+tag names before collection and sidebar tag filtering, using the selected
+assignment type. Both counts use the catalog after global filters. Empty tabs
+distinguish absent records from records hidden by sidebar tag or collection
+filters. Search text and query rules select parent rows; they do not filter the
+records inside these tabs and are not reported as a cause of empty tabs.
 
 ## Installation
 

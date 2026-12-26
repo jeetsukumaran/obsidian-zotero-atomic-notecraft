@@ -11,9 +11,9 @@ import { WORKBENCH_DEFINITIONS } from '../workbench/configuration';
 import type { WorkbenchSnapshot } from '../workbench/session';
 import { buildTagIndex, itemTagPredicate, type WorkbenchSidebarState } from '../workbench/scope';
 import type { AnnotationImages } from './annotation-images';
-import { EmbeddedWorkbenchState, EmbeddedWorkbench } from './embedded-workbench';
+import { RecordTabs, type RecordTabsState } from './record-tabs';
 
-interface MountedDetails { element: HTMLElement; tables: EmbeddedWorkbench[]; row: RowComponent; disposed: boolean; }
+interface MountedDetails { element: HTMLElement; tabs?: RecordTabs; row: RowComponent; disposed: boolean; }
 
 /** Own full-width detail rows independently of the Reference table's configured columns. */
 export class ReferenceDetails {
@@ -27,7 +27,7 @@ export class ReferenceDetails {
 
   constructor(private readonly grid: HTMLElement, private readonly owner: AtomicNotecraftPlugin,
     private readonly snapshot: WorkbenchSnapshot, private readonly expanded: Set<string>,
-    private readonly states: Map<string, EmbeddedWorkbenchState>, private readonly changed: () => void,
+    private readonly states: RecordTabsState, private readonly changed: () => void,
     private readonly preview: (context: NoteLinkContext, row: WorkbenchRow, images?: AnnotationImages) => void) {
     this.children = projectReferenceChildren(snapshot.catalog);
     this.tags = buildTagIndex(snapshot.catalog);
@@ -35,14 +35,12 @@ export class ReferenceDetails {
     this.resize = new ResizeObserver(() => {
       grid.style.setProperty('--zan-reference-detail-width', `${Math.max(0, grid.clientWidth - 2)}px`);
       for (const detail of this.mounted.values()) {
-        detail.tables.forEach(table => table.redraw());
+        detail.tabs?.redraw();
         if (detail.element.isConnected) detail.row.normalizeHeight();
       }
     });
     this.resize.observe(grid);
   }
-
-  hasChildren(id: string): boolean { return this.children.has(id); }
 
   setTagFilter(state: WorkbenchSidebarState): void { this.matchesChild = itemTagPredicate(this.tags, state); }
 
@@ -50,7 +48,6 @@ export class ReferenceDetails {
     return { title: '', field: 'children', width: 36, minWidth: 36, resizable: false, frozen: true, headerSort: false,
       formatter: cell => {
         const row = cell.getRow(), id = String(row.getIndex());
-        if (!current()?.children.has(id)) return '';
         const button = createEl('button'); button.type = 'button'; button.className = 'zan-reference-toggle';
         const update = (): void => {
           const expanded = current()?.expanded.has(id) ?? false;
@@ -73,7 +70,6 @@ export class ReferenceDetails {
   format(row: RowComponent): void {
     const id = String(row.getIndex()), element = row.getElement();
     element.dataset.zoteroItem = id;
-    if (!this.children.has(id)) { element.removeAttribute('aria-expanded'); return; }
     element.setAttribute('aria-expanded', String(this.expanded.has(id)));
     let detail = this.mounted.get(id);
     if (!this.expanded.has(id)) {
@@ -85,7 +81,7 @@ export class ReferenceDetails {
     host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'Reference children');
     for (const type of ['click', 'mousedown', 'dblclick', 'contextmenu', 'keydown']) host.addEventListener(type, event => event.stopPropagation());
     const content = host.createDiv({ cls: 'zan-reference-details-content', text: 'Loading children…' });
-    detail = { element: host, tables: [], row, disposed: false };
+    detail = { element: host, row, disposed: false };
     this.mounted.set(id, detail); element.append(host);
     const mounted = detail;
     let projection = this.pending.get(id);
@@ -94,32 +90,17 @@ export class ReferenceDetails {
       if (mounted.disposed) return;
       content.empty();
       const heightChanged = (): void => { if (!mounted.disposed && mounted.element.isConnected) mounted.row.normalizeHeight(); };
-      for (const [kind, rows] of [
+      const definitions = ([
         ['comments', data.notes], ['attachments', data.attachments], ['annotations', data.annotations],
-      ] as const) {
-        if (!rows.length) continue;
+      ] as const).map(([kind, rows]) => {
         const shown = rows.filter(this.matchesChild);
-        const section = content.createEl('details', { cls: `zan-reference-child-section zan-reference-${kind}` });
-        section.createEl('summary', { text: `${WORKBENCH_DEFINITIONS[kind].title} (${shown.length} shown out of ${rows.length})` });
-        const stateID = `${id}/${kind}`;
-        let state = this.states.get(stateID);
-        if (!state) { state = new EmbeddedWorkbenchState(); this.states.set(stateID, state); }
-        section.open = !state.collapsed;
-        let table: EmbeddedWorkbench | undefined;
-        const show = (): void => {
-          if (!table) {
-            table = new EmbeddedWorkbench(section.createDiv(), kind, shown, this.owner, this.snapshot, heightChanged, data.contexts, state, this.preview, rows.length);
-            mounted.tables.push(table);
-          } else table.redraw();
-        };
-        section.addEventListener('toggle', () => {
-          if (mounted.disposed) return;
-          state.collapsed = !section.open;
-          if (section.open) show();
-          heightChanged();
-        });
-        if (section.open) show();
-      }
+        const title = WORKBENCH_DEFINITIONS[kind].title.toLowerCase();
+        return { kind, shown: shown.length, available: rows.length,
+          emptyMessage: rows.length ? `No ${title} match the sidebar tag filters (${rows.length} available). Change the tag conditions or Filter scope to show them.`
+            : `No ${title} available for this Reference.`,
+          load: () => Promise.resolve({ rows: shown, contexts: data.contexts }) };
+      });
+      mounted.tabs = new RecordTabs(content, definitions, id, this.states, this.owner, this.snapshot, heightChanged, this.changed, this.preview);
       heightChanged();
     }).catch(error => {
       this.pending.delete(id);
@@ -128,7 +109,8 @@ export class ReferenceDetails {
   }
 
   private async project(id: string) {
-    const children = this.children.get(id)!;
+    const children = this.children.get(id);
+    if (!children) return { annotations: [], attachments: [], notes: [], contexts: [] };
     // Prepare only this Reference's annotations. Opening References alone does not project all annotation columns.
     const catalog = { ...this.snapshot.catalog, annotations: [...children.annotations] };
     const annotations = children.annotations.length ? await projectAnnotationCatalog(catalog, this.snapshot.settings, this.templates, this.snapshot.references) : [];
@@ -140,7 +122,7 @@ export class ReferenceDetails {
   }
 
   private remove(detail: MountedDetails): void {
-    detail.disposed = true; detail.tables.forEach(table => table.dispose()); detail.element.remove();
+    detail.disposed = true; detail.tabs?.dispose(); detail.element.remove();
   }
   clearMounted(): void { this.mounted.forEach(detail => this.remove(detail)); this.mounted.clear(); }
   dispose(): void { this.resize.disconnect(); this.clearMounted(); this.pending.clear(); }

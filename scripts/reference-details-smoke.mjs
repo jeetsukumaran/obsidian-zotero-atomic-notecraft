@@ -23,14 +23,22 @@ export async function verifyReferenceDetails({ page, context, pluginID, artifact
   };
   await page.setViewportSize({ width: 2400, height: 1100 });
   await refresh();
-  await expect(row('NOANNOT1').locator('.zan-reference-toggle')).toHaveCount(0);
+  await row('NOANNOT1').getByRole('button', { name: 'Expand children', exact: true }).click();
+  await expect(row('NOANNOT1').getByRole('tab')).toHaveText(['Child notes (0/0)', 'Attachments (0/0)', 'Annotations (0/0)']);
+  await expect(row('NOANNOT1').getByRole('tabpanel')).toHaveText('No child notes available for this Reference.');
+  await row('NOANNOT1').getByRole('button', { name: 'Collapse children', exact: true }).click();
   await page.evaluate(() => { const view = window.__referenceSmokeLeaf.view; view.table.deselectRow(); view.table.setSort('c3', 'desc'); });
   await toggle(false).click();
-  await expect(details.locator('.zan-reference-attachments .tabulator-row')).toHaveCount(2);
-  await expect(annotations.locator('.tabulator-row')).toHaveCount(2);
+  await expect(details.getByRole('tab')).toHaveText(['Child notes (1/1)', 'Attachments (2/2)', 'Annotations (2/2)']);
+  await expect(details.locator('.zan-embedded-grid')).toHaveCount(1);
   await expect(details.locator('.zan-reference-comments .tabulator-row')).toHaveCount(1);
   await expect(details.locator('.zan-reference-comments')).toContainText('Research questions & next steps');
   await expect(details.locator('.zan-reference-comments em')).toHaveText('questions');
+  await details.getByRole('tab', { name: 'Attachments (2/2)', exact: true }).click();
+  await expect(details.locator('.zan-reference-attachments .tabulator-row')).toHaveCount(2);
+  await details.getByRole('tab', { name: 'Annotations (2/2)', exact: true }).click();
+  await expect(annotations.locator('.tabulator-row')).toHaveCount(2);
+  await expect(details.getByRole('tabpanel')).toHaveCount(1);
   await expect(annotations.locator('.tabulator-col:visible .tabulator-col-title')).toHaveText(['Flag', 'Reference', 'Annotation', 'Annotation tags', 'Reference tags', 'Created', 'Modified', 'Order']);
   await expect(annotations).toContainText('Diversity depends on isolation.');
   await expect(status).toContainText('2 filtered · 0 flagged · 2 unflagged · 0 mouse selected');
@@ -86,6 +94,7 @@ export async function verifyReferenceDetails({ page, context, pluginID, artifact
   const popout = await opened;
   await popout.setViewportSize({ width: 1600, height: 1000 });
   await popout.locator('.tabulator-row[data-zotero-item="user-12345:PARENT01"]').getByRole('button', { name: 'Expand children', exact: true }).click();
+  await popout.getByRole('tab', { name: 'Annotations (2/2)', exact: true }).click();
   await expect(popout.locator('.zan-reference-annotations .tabulator-row')).toHaveCount(2);
   await popout.screenshot({ path: join(artifacts, 'references-embedded-popout.png') });
   await page.evaluate(() => {

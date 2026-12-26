@@ -12,12 +12,14 @@ export interface TagRecord extends TagIdentity {
   id: string;
   color: string;
   records: Record<WorkbenchKind, string[]>;
+  availableRecords: Record<WorkbenchKind, string[]>;
   owners: string[];
   types: number[];
 }
 export interface TagRow {
   id: string; name: string; names: string[]; color: string; library: string; group: string;
   members: TagRecord[]; records: Record<WorkbenchKind, string[]>; owners: string[];
+  availableRecords: Record<WorkbenchKind, string[]>;
   counts: Record<WorkbenchKind, number>; columns: ColumnValue[];
 }
 export const tagID = (tag: TagIdentity): string => JSON.stringify([libraryKey(tag.library, ''), tag.name]);
@@ -43,21 +45,25 @@ export function buildTagRecords(catalog: Catalog, settings: Settings, ownerScope
     if (!record) {
       const colors = colorsFor(tag.library);
       record = { ...tag, id, color: colors ? colors.find(color => color.name === tag.name)?.color ?? '' : 'Unavailable',
-        records: emptyRecords(), owners: [], types: [] };
+        records: emptyRecords(), availableRecords: emptyRecords(), owners: [], types: [] };
       result.set(id, record);
     }
     return record;
   };
   for (const item of catalog.items) {
     const id = libraryKey(item.library, item.key), owner = owners.get(id);
-    if (!owner || item.data.linkMode === 'embedded_image' || ownerScope && !ownerScope.has(owner)) continue;
+    if (!owner || item.data.linkMode === 'embedded_image') continue;
     for (const tag of Array.isArray(item.data.tags) ? item.data.tags : []) {
       if (!isObject(tag) || typeof tag.tag !== 'string' || !tag.tag || assignment === 'manual' && tag.type === 1 || assignment === 'automatic' && tag.type !== 1) continue;
       const entry = add({ name: tag.tag, library: item.library ?? { type: 'user', id: 0 } });
-      if (id === owner) entry.records.references.push(id);
-      if (item.data.itemType === 'attachment') entry.records.attachments.push(id);
-      if (item.data.itemType === 'note' && id !== owner) entry.records.comments.push(id);
-      if (item.data.itemType === 'annotation') entry.records.annotations.push(id);
+      const assigned: WorkbenchKind[] = [];
+      if (id === owner) assigned.push('references');
+      if (item.data.itemType === 'attachment') assigned.push('attachments');
+      if (item.data.itemType === 'note' && id !== owner) assigned.push('comments');
+      if (item.data.itemType === 'annotation') assigned.push('annotations');
+      for (const kind of assigned) entry.availableRecords[kind].push(id);
+      if (ownerScope && !ownerScope.has(owner)) continue;
+      for (const kind of assigned) entry.records[kind].push(id);
       entry.owners.push(owner); entry.types.push(tag.type === 1 ? 1 : 0);
     }
   }
@@ -70,16 +76,18 @@ export function buildTagRecords(catalog: Catalog, settings: Settings, ownerScope
       add({ name: color.name, library: actual });
     }
   }
-  return [...result.values()].map(tag => ({ ...tag, owners: unique(tag.owners), types: [...new Set(tag.types)],
+  return [...result.values()].filter(tag => !ownerScope || tag.owners.length > 0).map(tag => ({ ...tag, owners: unique(tag.owners), types: [...new Set(tag.types)],
+    availableRecords: Object.fromEntries(kinds.map(kind => [kind, unique(tag.availableRecords[kind])])) as TagRecord['availableRecords'],
     records: Object.fromEntries(kinds.map(kind => [kind, unique(tag.records[kind])])) as TagRecord['records'] }));
 }
 
 function combine(members: TagRecord[], name: string, id: string): TagRow {
   const records = Object.fromEntries(kinds.map(kind => [kind, unique(members.flatMap(tag => tag.records[kind]))])) as TagRecord['records'];
+  const availableRecords = Object.fromEntries(kinds.map(kind => [kind, unique(members.flatMap(tag => tag.availableRecords[kind]))])) as TagRecord['availableRecords'];
   const colors = unique(members.map(tag => tag.color));
   return { id, name, names: unique(members.map(tag => tag.name)), color: colors.length === 1 ? colors[0]! : 'Mixed',
     library: unique(members.map(tag => tag.library.name || libraryKey(tag.library, '').slice(0, -1))).join(', '),
-    members, records, owners: unique(members.flatMap(tag => tag.owners)), group: '', columns: [],
+    members, records, availableRecords, owners: unique(members.flatMap(tag => tag.owners)), group: '', columns: [],
     counts: Object.fromEntries(kinds.map(kind => [kind, records[kind].length])) as TagRow['counts'] };
 }
 export function tagScope(row: TagRow): object {

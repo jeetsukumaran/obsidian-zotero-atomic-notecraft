@@ -107,8 +107,11 @@ export async function verifyItemWorkbenches({ page, context, pluginID, vault, ar
   const row = workbench.locator('.tabulator-row[data-zotero-item="user-12345:PARENT01"]');
   await row.getByRole('button', { name: 'Expand children', exact: true }).click();
   await expect(workbench.locator('.zan-reference-comments .tabulator-row')).toHaveCount(2);
+  await workbench.getByRole('tab', { name: 'Attachments (2/2)', exact: true }).click();
   await expect(workbench.locator('.zan-reference-attachments .tabulator-row')).toHaveCount(2);
+  await workbench.getByRole('tab', { name: 'Annotations (2/2)', exact: true }).click();
   await expect(workbench.locator('.zan-reference-annotations .tabulator-row')).toHaveCount(2);
+  await workbench.getByRole('tab', { name: 'Child notes (2/2)', exact: true }).click();
   const child = workbench.locator('.zan-reference-comments .tabulator-row').filter({ hasText: 'Second hypothesis' });
   await child.locator('.zan-flag-toggle').click();
   await expect(workbench.locator('.zan-reference-comments .zan-embedded-status')).toContainText('1 flagged');

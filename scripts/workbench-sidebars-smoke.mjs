@@ -138,6 +138,7 @@ export async function verifyWorkbenchSidebars({ page, context, pluginID, artifac
   root = await open('references');
   await root.locator('.tabulator-row[data-zotero-item="user-12345:PARENT01"]').getByRole('button', { name: 'Expand children', exact: true }).click();
   for (const kind of ['comments', 'attachments', 'annotations']) {
+    await root.getByRole('tab', { name: new RegExp(`^${kind === 'comments' ? 'Child notes' : kind === 'attachments' ? 'Attachments' : 'Annotations'} \\(`) }).click();
     await root.locator(`.zan-reference-${kind} .tabulator-cell[tabulator-field="c0"]`).first().click();
     await verifyCard(root, kind);
   }
@@ -145,7 +146,8 @@ export async function verifyWorkbenchSidebars({ page, context, pluginID, artifac
   root = await open('tags');
   await root.locator('.zan-tags-table .tabulator-row:not(.tabulator-group)').filter({ hasText: 'ecology' }).getByRole('button', { name: 'Expand assigned records', exact: true }).click();
   for (const [kind, title] of [['references', 'References'], ['comments', 'Child notes'], ['attachments', 'Attachments'], ['annotations', 'Annotations']]) {
-    const section = root.locator('.zan-tag-details .zan-reference-child-section').filter({ has: page.locator('summary').filter({ hasText: new RegExp(`^${title} \\(`) }) });
+    await root.getByRole('tab', { name: new RegExp(`^${title} \\(`) }).click();
+    const section = root.locator(`.zan-tag-details .zan-reference-${kind}`);
     await section.locator('.tabulator-cell[tabulator-field="c0"]').first().click();
     await verifyCard(root, kind);
   }

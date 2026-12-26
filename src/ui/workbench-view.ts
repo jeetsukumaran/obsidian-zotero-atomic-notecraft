@@ -35,7 +35,7 @@ import { RichContentRenderer, columnRendersMarkdown, isRichContentField } from '
 import { renderRichContent } from './rich-content';
 import { renderSearchHelp } from './workbench-search-help';
 import { ReferenceDetails, referenceDetailsEvent } from './reference-details';
-import { EmbeddedWorkbenchState } from './embedded-workbench';
+import { RecordTabsState } from './record-tabs';
 import { applyCompactView, compactViewToggle } from './compact-view';
 import { columnRendersTags, isTagField, renderTagText } from './tag-text';
 
@@ -56,7 +56,7 @@ export class WorkbenchView extends ItemView {
   private contexts = new Map<string, NoteLinkContext>();
   private rows = new Map<string, WorkbenchRow>();
   private referenceDetails?: ReferenceDetails;
-  private readonly embeddedWorkbenchStates = new Map<string, EmbeddedWorkbenchState>();
+  private readonly embeddedWorkbenchStates = new RecordTabsState();
   private expandedReferenceItems = new Set<string>();
   private search?: WorkbenchSearch;
   private table?: Tabulator;
@@ -116,7 +116,7 @@ export class WorkbenchView extends ItemView {
   }
 
   override getState(): Record<string, unknown> {
-    return { compact: this.compact, ...(this.kind === 'references' ? { referenceWorkbenchColumnsVersion: this.owner.settings.referenceWorkbenchColumnsVersion, expandedReferenceItems: [...this.expandedReferenceItems] } : {}),
+    return { compact: this.compact, ...(this.kind === 'references' ? { referenceWorkbenchColumnsVersion: this.owner.settings.referenceWorkbenchColumnsVersion, expandedReferenceItems: [...this.expandedReferenceItems], childTabs: this.embeddedWorkbenchStates.save() } : {}),
       ...(this.flags.pool ? { pool: [...this.flags.pool] } : {}), ...(this.legacyUnflagged ? { unflagged: [...this.legacyUnflagged] } : { flagged: [...this.flags.flaggedIDs] }), flagVisibility: this.flagVisibility, actionTarget: this.actionTarget, text: this.text, searchSyntax: this.searchSyntax, searchTarget: this.searchTarget, referenceMode: this.referenceMode, searchEngine: this.searchEngine, similar: this.similar, rules: this.rules, join: this.join, group: this.group, sidebar: structuredClone(this.sidebarState), collectionWidth: this.collectionWidth, collapsedPanels: { ...this.collapsedPanels } };
   }
   override async setState(state: Record<string, unknown>, result: ViewStateResult): Promise<void> {
@@ -131,6 +131,7 @@ export class WorkbenchView extends ItemView {
     this.actionTarget = Object.hasOwn(TARGET_LABELS, String(state.actionTarget)) ? state.actionTarget as ActionTarget : DEFAULT_ACTION_TARGET;
     this.mouseSelected.clear(); this.doubleClickSelection = undefined;
     this.expandedReferenceItems = new Set(Array.isArray(state.expandedReferenceItems) ? state.expandedReferenceItems.filter((id): id is string => typeof id === 'string') : []);
+    this.embeddedWorkbenchStates.restore(state.childTabs);
     this.text = typeof state.text === 'string' ? state.text : '';
     this.searchSyntax = Object.hasOwn(SEARCH_SYNTAX, String(state.searchSyntax)) ? state.searchSyntax as SearchSyntax : workbenchConfiguration(this.owner.settings, this.kind).syntax;
     this.searchTarget = Object.hasOwn(workbenchSearchTargets(this.kind), String(state.searchTarget)) ? state.searchTarget as SearchTarget : workbenchConfiguration(this.owner.settings, this.kind).target;
@@ -361,7 +362,7 @@ export class WorkbenchView extends ItemView {
 
   private expansionState(): { available: boolean; expanded: boolean } {
     if (this.kind === 'references') {
-      const ids = this.matches.filter(id => this.referenceDetails?.hasChildren(id));
+      const ids = this.matches;
       return { available: this.rowActionsAvailable() && ids.length > 0, expanded: ids.length > 0 && ids.every(id => this.expandedReferenceItems.has(id)) };
     }
     const groups = this.group ? this.table?.getGroups() ?? [] : [];
@@ -372,7 +373,7 @@ export class WorkbenchView extends ItemView {
     const table = this.table;
     if (!table || !this.rowActionsAvailable()) return;
     if (this.kind === 'references') {
-      for (const id of this.matches.filter(id => this.referenceDetails?.hasChildren(id))) {
+      for (const id of this.matches) {
         const show = expanded ?? !this.expandedReferenceItems.has(id);
         if (show) this.expandedReferenceItems.add(id); else this.expandedReferenceItems.delete(id);
       }

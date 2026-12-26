@@ -29,7 +29,7 @@ import { workbenchLayout, workbenchPanels } from './workbench-layout';
 import { recordPreview, tagPreview } from './workbench-preview';
 import { columnText } from '../workbench/columns';
 import { flagColumn, workbenchColumns } from './workbench-columns';
-import { EmbeddedWorkbenchState } from './embedded-workbench';
+import { RecordTabsState } from './record-tabs';
 import { TagDetails } from './tag-details';
 import type { AnnotationImages } from './annotation-images';
 import { workbenchMenuActions, workbenchSubmenu } from './workbench-actions';
@@ -56,7 +56,7 @@ export class TagsWorkbenchView extends ItemView {
   private selected = new Set<string>();
   private expanded = new Set<string>();
   private details = new Map<string, TagDetails>();
-  private embedded = new Map<string, EmbeddedWorkbenchState>();
+  private readonly embedded = new RecordTabsState();
   private sidebar?: WorkbenchSidebar;
   private scopeState: WorkbenchSidebarState = sidebarState();
   private resizer?: SidebarResizer;
@@ -91,7 +91,7 @@ export class TagsWorkbenchView extends ItemView {
   override getIcon(): string { return 'tags'; }
   override getState(): Record<string, unknown> {
     return { text: this.text, searchSyntax: this.searchSyntax, grouping: this.grouping, conflation: this.conflation, target: this.target, assignment: this.assignment,
-      pool: this.pool && [...this.pool], flags: [...this.flags.flaggedIDs], selected: [...this.selected], expanded: [...this.expanded], sidebar: this.scopeState,
+      pool: this.pool && [...this.pool], flags: [...this.flags.flaggedIDs], selected: [...this.selected], expanded: [...this.expanded], childTabs: this.embedded.save(), sidebar: this.scopeState,
       width: this.width, collapsedPanels: { ...this.collapsedPanels }, flagVisibility: this.flagVisibility, sort: this.sort, columnWidths: Object.fromEntries(this.columnWidths), collapsedGroups: [...this.collapsedGroups] };
   }
   override async setState(state: Record<string, unknown>, result: ViewStateResult): Promise<void> {
@@ -102,6 +102,7 @@ export class TagsWorkbenchView extends ItemView {
     this.pool = Array.isArray(state.pool) ? new Set(strings(state.pool)) : undefined;
     this.flags = new WorkbenchFlags(); this.flags.flag(strings(state.flags), true);
     this.selected = new Set(strings(state.selected)); this.expanded = new Set(strings(state.expanded)); this.scopeState = sidebarState(state.sidebar);
+    this.embedded.restore(state.childTabs);
     this.target = Object.hasOwn(TARGET_LABELS, String(state.target)) ? state.target as ActionTarget : 'all-filtered';
     this.assignment = state.assignment === 'manual' || state.assignment === 'automatic' ? state.assignment : 'all';
     this.flagVisibility = flagVisibility(state.flagVisibility);
@@ -291,7 +292,10 @@ export class TagsWorkbenchView extends ItemView {
     if (!this.expanded.has(tag.id)) { this.details.get(tag.id)?.dispose(); this.details.delete(tag.id); return; }
     const existing = this.details.get(tag.id);
     if (existing) { row.getElement().append(existing.element); return; }
-    this.details.set(tag.id, new TagDetails(row, tag, this.owner, this.snapshot!, this.embedded, (context, data, images) => this.recordPreview(context, data, images)));
+    const filters = [this.scopeState.collection ? 'collection filter' : '',
+      Object.keys(this.scopeState.tagConditions).length ? 'sidebar tag filters' : ''].filter(Boolean).join(' and ');
+    this.details.set(tag.id, new TagDetails(row, tag, this.owner, this.snapshot!, this.embedded, filters, () => this.save(),
+      (context, data, images) => this.recordPreview(context, data, images)));
   }
   private activeRows(): TagRow[] { return this.ready ? this.table?.getRows('active').map(row => row.getData() as TagRow) ?? [] : []; }
   private targets(target = this.target): TagRow[] { return this.available() ? this.activeRows().filter(row => target === 'all-filtered' || (target === 'mouse-selected' ? this.selected.has(row.id) : this.flags.flagged(row.id) === (target === 'flagged'))) : []; }

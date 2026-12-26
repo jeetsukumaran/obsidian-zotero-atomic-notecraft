@@ -30,12 +30,15 @@ export async function verifyReferenceChildFilters({ page, context, pluginID, art
   const view = page.locator('.zan-workbench:visible').last(), status = view.locator('.zan-workbench-status');
   const children = view.locator('.zan-reference-details');
   const section = kind => children.locator(`.zan-reference-${kind}`);
+  const title = kind => ({ comments: 'Child notes', attachments: 'Attachments', annotations: 'Annotations' })[kind];
+  const tab = kind => children.getByRole('tab', { name: new RegExp(`^${title(kind)} \\(`) });
+  const select = kind => tab(kind).click();
   const rows = kind => section(kind).locator('.tabulator-row');
   const order = kind => rows(kind).evaluateAll(elements => elements.map(element => element.dataset.zoteroItem.split(/[:-]/).at(-1)));
-  const expectOrder = (kind, keys) => expect.poll(() => order(kind)).toEqual(keys);
+  const expectOrder = async (kind, keys) => { await select(kind); await expect.poll(() => order(kind)).toEqual(keys); };
   const sidebarSection = name => view.locator('.zan-sidebar-subsection').filter({ has: page.locator(':scope > summary').getByText(name, { exact: true }) });
   const scope = sidebarSection('Filter scope'), sources = sidebarSection('Tag sources');
-  const toggleParent = expanded => view.getByRole('button', { name: expanded ? 'Collapse children' : 'Expand children', exact: true }).click();
+  const toggleParent = expanded => view.locator('[data-zotero-item="user-12345:PARENT01"]').getByRole('button', { name: expanded ? 'Collapse children' : 'Expand children', exact: true }).click();
   const condition = async (name, value) => {
     const button = view.getByLabel(`Condition for ${name}`, { exact: true });
     for (let count = 0; count < 4 && await button.getAttribute('data-condition') !== value; count++) await button.click();
@@ -50,25 +53,31 @@ export async function verifyReferenceChildFilters({ page, context, pluginID, art
   await expectOrder('annotations', ['ANNOT001', 'ANNOT002']);
   await expectOrder('attachments', ['SUPPL001', 'ATTACH01']);
   await expectOrder('comments', ['COMMENT1', 'COMMENT2']);
+  await select('annotations');
   await section('annotations').locator('.tabulator-col:visible').filter({ has: page.getByText('Created', { exact: true }) }).click();
   await expectOrder('annotations', ['ANNOT002', 'ANNOT001']);
+  await select('attachments');
   await section('attachments').locator('.tabulator-col:visible').filter({ has: page.getByText('Date added', { exact: true }) }).click();
   await expectOrder('attachments', ['ATTACH01', 'SUPPL001']);
+  await select('comments');
   await section('comments').locator('.tabulator-col:visible').filter({ has: page.getByText('Date modified', { exact: true }) }).click();
   await expectOrder('comments', ['COMMENT2', 'COMMENT1']);
-  const expandedHeight = await children.evaluate(element => element.getBoundingClientRect().height);
-  await section('annotations').locator(':scope > summary').click();
-  await expect(section('annotations')).not.toHaveAttribute('open');
-  await expect(section('annotations').locator('.zan-embedded-grid')).toBeHidden();
-  await expect.poll(() => children.evaluate(element => element.getBoundingClientRect().height)).toBeLessThan(expandedHeight);
+  await expect(children.getByRole('tabpanel')).toHaveCount(1);
+  await tab('comments').focus();
+  await page.keyboard.press('End');
+  await expect(tab('annotations')).toBeFocused();
+  await expect(tab('comments')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(tab('annotations')).toHaveAttribute('aria-selected', 'true');
+  await expect(section('comments')).toBeHidden();
   await toggleParent(true); await toggleParent(false);
-  await expect(section('annotations')).not.toHaveAttribute('open');
-  await section('annotations').locator(':scope > summary').press('Enter');
+  await expect(tab('annotations')).toHaveAttribute('aria-selected', 'true');
   await expectOrder('annotations', ['ANNOT002', 'ANNOT001']);
   await expectOrder('attachments', ['ATTACH01', 'SUPPL001']);
   await expectOrder('comments', ['COMMENT2', 'COMMENT1']);
-  checks.push('Each child type uses its configured default sort, supports header sorting, and retains independent sort and collapse choices after remounting; keyboard disclosure changes visible row height.');
+  checks.push('Fixed tabs show one panel, support manual keyboard activation, and retain selected tabs and independent header sorts after remounting.');
 
+  await select('annotations');
   const untagged = rows('annotations').filter({ hasText: 'Species richness across islands' });
   await untagged.locator('.tabulator-cell[tabulator-field="c0"]').click();
   await untagged.locator('.zan-flag-toggle').click();
@@ -78,17 +87,21 @@ export async function verifyReferenceChildFilters({ page, context, pluginID, art
     await condition(tag, 'include');
     await expect(status).toContainText('1 reference shown out of 2 references available');
     for (const kind of ['annotations', 'attachments', 'comments']) {
+      await select(kind);
       await expect(rows(kind)).toHaveCount(1);
-      await expect(section(kind).locator(':scope > summary')).toContainText('1 shown out of 2');
+      await expect(tab(kind)).toHaveText(`${title(kind)} (1/2)`);
       await expect(section(kind).locator('.zan-embedded-status')).toContainText('1 shown out of 2');
     }
+    await select('annotations');
     await expect(section('annotations').locator('.zan-embedded-status')).toContainText('0 selected · 0 flagged');
     for (const [kind, name] of [['annotations', 'Annotations'], ['attachments', 'Attachments'], ['comments', 'Child notes']]) {
+      await select(kind);
       await scope.getByRole('checkbox', { name, exact: true }).uncheck();
       await expect(rows(kind)).toHaveCount(2);
       await scope.getByRole('checkbox', { name, exact: true }).check();
       await expect(rows(kind)).toHaveCount(1);
     }
+    await select('annotations');
     await sources.getByRole('checkbox', { name: 'Reference tags', exact: true }).uncheck();
     await expect(view.locator('.zan-tag-name').getByText('islands', { exact: true })).toHaveCount(0);
     await expect(rows('annotations')).toHaveCount(1);
@@ -96,20 +109,30 @@ export async function verifyReferenceChildFilters({ page, context, pluginID, art
     await expect(view.locator('.zan-tag-name').getByText('islands', { exact: true })).toBeVisible();
     await condition(tag, 'neutral');
     await condition('islands', 'include');
-    for (const kind of ['annotations', 'attachments', 'comments']) await expect(rows(kind)).toHaveCount(2);
+    for (const kind of ['annotations', 'attachments', 'comments']) { await select(kind); await expect(rows(kind)).toHaveCount(2); }
     await condition(tag, 'include');
     await scope.getByRole('checkbox', { name: 'Reference tags', exact: true }).uncheck();
-    for (const kind of ['annotations', 'attachments', 'comments']) await expect(rows(kind)).toHaveCount(1);
+    for (const kind of ['annotations', 'attachments', 'comments']) { await select(kind); await expect(rows(kind)).toHaveCount(1); }
     await scope.getByRole('checkbox', { name: 'Reference tags', exact: true }).check();
     await condition('islands', 'neutral');
     await condition(tag, 'neutral');
     await condition('theory', 'require');
+    await select('annotations');
     await expect(rows('annotations')).toHaveCount(1);
     for (const kind of ['attachments', 'comments']) {
+      await select(kind);
       await expect(rows(kind)).toHaveCount(0);
-      await expect(section(kind).locator(':scope > summary')).toContainText('0 shown out of 2');
-      await expect(section(kind)).toContainText('No matching items');
+      await expect(tab(kind)).toHaveText(`${title(kind)} (0/2)`);
+      await expect(section(kind)).toContainText('match the sidebar tag filters (2 available)');
+      await expect(section(kind).locator('.zan-embedded-grid')).toHaveCount(0);
     }
+    await page.screenshot({ path: join(artifacts, `record-tabs-filtered-empty-${syntax}.png`) });
+    await view.getByLabel('Search Zotero', { exact: true }).fill(syntax === 'filters' ? 'title:evolution' : 'evolution');
+    await expect(status).toContainText('1 filtered');
+    await expect(tab('comments')).toHaveAttribute('aria-selected', 'true');
+    await expect(section('comments')).toContainText('sidebar tag filters');
+    await expect(section('comments')).not.toContainText('query filter');
+    await view.getByLabel('Search Zotero', { exact: true }).fill('');
     await condition('theory', 'neutral');
     await expectOrder('annotations', ['ANNOT002', 'ANNOT001']);
     await expect(section('annotations').locator('.zan-embedded-status')).toContainText('1 selected · 1 flagged');
@@ -123,15 +146,25 @@ export async function verifyReferenceChildFilters({ page, context, pluginID, art
   await expectOrder('attachments', ['ATTACH01', 'SUPPL001']);
   await expectOrder('comments', ['COMMENT2', 'COMMENT1']);
   await page.screenshot({ path: join(artifacts, 'reference-child-sort-retained.png') });
+  await page.setViewportSize({ width: 1000, height: 950 });
+  for (const theme of ['theme-dark', 'theme-light']) {
+    await page.evaluate(theme => { document.body.classList.remove('theme-dark', 'theme-light'); document.body.classList.add(theme); }, theme);
+    await expect.poll(() => children.locator('.zan-record-tabs').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    await expect(children.getByRole('tabpanel')).toHaveCount(1);
+    await page.screenshot({ path: join(artifacts, `record-tabs-narrow-${theme}.png`) });
+  }
+  await page.setViewportSize({ width: 2400, height: 1300 });
+  await page.evaluate(() => { document.body.classList.remove('theme-light'); document.body.classList.add('theme-dark'); });
   checks.push('Both search modes filter enabled child classes by individual native tags, inherit Reference tags only when enabled, preserve zero-result sections and counts, separate tag discovery from filtering, and retain sorts through filtering and refresh.');
 
   const opened = context.waitForEvent('page'); await execute('open-references-workbench-window');
   const popout = await opened;
   await popout.setViewportSize({ width: 1600, height: 1200 });
-  await popout.getByRole('button', { name: 'Expand children', exact: true }).click();
+  await popout.locator('[data-zotero-item="user-12345:PARENT01"]').getByRole('button', { name: 'Expand children', exact: true }).click();
+  await popout.getByRole('tab', { name: 'Annotations (2/2)', exact: true }).click();
   await expect.poll(() => popout.locator('.zan-reference-annotations .tabulator-row').evaluateAll(elements => elements.map(element => element.dataset.zoteroItem.split('-').at(-1))))
     .toEqual(['ANNOT001', 'ANNOT002']);
-  await expect(popout.locator('.zan-reference-annotations')).toHaveAttribute('open', '');
+  await expect(popout.locator('.zan-reference-annotations')).toBeVisible();
   await popout.screenshot({ path: join(artifacts, 'reference-child-popout-defaults.png') });
   await page.evaluate(() => {
     for (const leaf of window.app.workspace.getLeavesOfType('zotero-atomic-notecraft-reference-workbench')) if (leaf.view.containerEl.ownerDocument !== document) leaf.detach();

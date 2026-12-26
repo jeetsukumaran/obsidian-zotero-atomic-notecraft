@@ -117,7 +117,8 @@ export async function verifyWorkbenchSorting({ page, context, pluginID, vault, a
   await page.setViewportSize({ width: 2300, height: 1000 });
   await workbench.screenshot({ path: join(artifacts, 'references-default-sort.png') });
   checks.push('References default to newest added first using reference dates and place undated records last.');
-  await workbench.getByRole('button', { name: 'Expand children', exact: true }).click();
+  await workbench.locator('[data-zotero-item="user-12345:PARENT01"]').getByRole('button', { name: 'Expand children', exact: true }).click();
+  await workbench.getByRole('tab', { name: /^Annotations \(/ }).click();
   const childAnnotations = workbench.locator('.zan-reference-annotations .tabulator-row');
   await expect.poll(() => childAnnotations.evaluateAll(rows => rows.map(row => row.dataset.zoteroItem.split('-').at(-1)))).toEqual(['ANNOT001', 'ANNOT002']);
   await workbench.screenshot({ path: join(artifacts, 'annotation-children-position-sort.png') });

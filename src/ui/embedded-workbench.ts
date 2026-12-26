@@ -22,7 +22,6 @@ export class EmbeddedWorkbenchState {
   readonly flags = new WorkbenchFlags();
   selected = new Set<string>();
   target: ActionTarget = 'all-filtered';
-  collapsed = false;
   compact = false;
   sort?: WorkbenchSort[];
 }
