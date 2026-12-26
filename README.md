@@ -133,8 +133,6 @@ To carry your classifications into the vault, configure tag and collection mappi
 
 ## Comparison with other plugins
 
-All three support writing in Obsidian, templates, metadata, and links. **Links in both directions** connect notes within the vault; **two-way synchronization** carries edits between Obsidian and Zotero.
-
 | | Zotero Atomic Notecraft | [ZotLit](https://zotlit.com/) | [ZotFlow](https://zotflow.peterduan.dev/) |
 | --- | --- | --- | --- |
 | Thinking and writing | Read, annotate, and tag in Zotero; search, atomize, link, and synthesize in Obsidian in fine-grained note units (bibliographic, child note, annotation). | Read and annotate PDFs in Obsidian; develop literature notes, compare papers in live views, and insert excerpts and citations into drafts. | Read and annotate in Obsidian; develop per-Reference notes with synchronized Zotero content and preserved personal writing, then link them into broader synthesis notes. |
