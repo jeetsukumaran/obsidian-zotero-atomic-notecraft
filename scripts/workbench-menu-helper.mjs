@@ -1,7 +1,7 @@
 /** Reveal a grouped workbench action in the native Obsidian menu. */
 export async function revealWorkbenchAction(page, label) {
   const group = /^(Associated (References|Child notes|Attachments|Annotations)|Selected |Reopen this workbench)/.test(label) ? 'Open Zotero workbench for'
-    : /citation/.test(label) ? 'Citation notes'
+    : /citation note/.test(label) ? 'Citation notes'
     : /annotation notes|atomic annotation|aggregate annotations/.test(label) ? 'Annotation notes'
     : /comment notes|aggregate comment/.test(label) ? 'Comment notes' : undefined;
   if (!group) return;

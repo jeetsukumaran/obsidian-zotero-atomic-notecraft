@@ -1,15 +1,16 @@
-import { projectItemCatalog } from '../workbench/items';
 import { setIcon } from 'obsidian';
 import type { ColumnDefinition, RowComponent } from 'tabulator-tables';
 import type AtomicNotecraftPlugin from '../main';
 import { ObsidianStore } from '../obsidian-store';
 import { Templates } from '../templates';
-import { errorMessage, libraryKey, type NoteLinkContext } from '../types';
-import { projectAnnotationCatalog, type WorkbenchRow } from '../workbench/model';
-import { projectReferenceChildren } from '../workbench/reference-children';
+import { libraryKey, type NoteLinkContext } from '../types';
+import { type WorkbenchRow } from '../workbench/model';
+import { workbenchIndexes } from '../workbench/indexes';
+import { tagRecordTable } from './tag-details';
+import type { WorkbenchKind } from '../workbench/configuration';
 import { WORKBENCH_DEFINITIONS } from '../workbench/configuration';
 import type { WorkbenchSnapshot } from '../workbench/session';
-import { buildTagIndex, itemTagPredicate, type WorkbenchSidebarState } from '../workbench/scope';
+import { itemTagPredicate, type WorkbenchSidebarState } from '../workbench/scope';
 import type { AnnotationImages } from './annotation-images';
 import { RecordTabs, type RecordTabsState } from './record-tabs';
 
@@ -19,18 +20,19 @@ interface MountedDetails { element: HTMLElement; tabs?: RecordTabs; row: RowComp
 export class ReferenceDetails {
   private readonly children;
   private readonly mounted = new Map<string, MountedDetails>();
-  private readonly pending = new Map<string, ReturnType<ReferenceDetails['project']>>();
+  private readonly pending = new Map<string, { ids: string[]; value: ReturnType<typeof tagRecordTable> }>();
   private readonly resize: ResizeObserver;
   private readonly templates;
   private readonly tags;
-  private matchesChild: (row: WorkbenchRow) => boolean = () => true;
+  private matchesChild: (row: { id: string }) => boolean = () => true;
 
   constructor(private readonly grid: HTMLElement, private readonly owner: AtomicNotecraftPlugin,
     private readonly snapshot: WorkbenchSnapshot, private readonly expanded: Set<string>,
     private readonly states: RecordTabsState, private readonly changed: () => void,
     private readonly preview: (context: NoteLinkContext, row: WorkbenchRow, images?: AnnotationImages) => void) {
-    this.children = projectReferenceChildren(snapshot.catalog);
-    this.tags = buildTagIndex(snapshot.catalog);
+    const index = workbenchIndexes(snapshot);
+    this.children = index.children;
+    this.tags = index.tags;
     this.templates = new Templates(new ObsidianStore(owner.app));
     this.resize = new ResizeObserver(() => {
       grid.style.setProperty('--zan-reference-detail-width', `${Math.max(0, grid.clientWidth - 2)}px`);
@@ -84,41 +86,36 @@ export class ReferenceDetails {
     detail = { element: host, row, disposed: false };
     this.mounted.set(id, detail); element.append(host);
     const mounted = detail;
-    let projection = this.pending.get(id);
-    if (!projection) { projection = this.project(id); this.pending.set(id, projection); }
-    void projection.then(data => {
-      if (mounted.disposed) return;
-      content.empty();
-      const heightChanged = (): void => { if (!mounted.disposed && mounted.element.isConnected) mounted.row.normalizeHeight(); };
-      const definitions = ([
-        ['comments', data.notes], ['attachments', data.attachments], ['annotations', data.annotations],
-      ] as const).map(([kind, rows]) => {
-        const shown = rows.filter(this.matchesChild);
-        const title = WORKBENCH_DEFINITIONS[kind].title.toLowerCase();
-        return { kind, shown: shown.length, available: rows.length,
-          emptyMessage: rows.length ? `No ${title} match the sidebar tag filters (${rows.length} available). Change the tag conditions or Filter scope to show them.`
-            : `No ${title} available for this Reference.`,
-          load: () => Promise.resolve({ rows: shown, contexts: data.contexts }) };
-      });
-      mounted.tabs = new RecordTabs(content, definitions, id, this.states, this.owner, this.snapshot, heightChanged, this.changed, this.preview);
-      heightChanged();
-    }).catch(error => {
-      this.pending.delete(id);
-      if (!mounted.disposed) { content.setText(`Could not load children: ${errorMessage(error)}`); mounted.row.normalizeHeight(); }
+    const children = this.children.get(id);
+    const records = {
+      comments: children?.notes.map(note => note.id) ?? [],
+      attachments: children?.attachments.map(record => libraryKey(record.library, record.key)) ?? [],
+      annotations: children?.annotations.map(context => libraryKey(context.raw.annotation.library, context.raw.annotation.key)) ?? [],
+    };
+    content.empty();
+    const heightChanged = (): void => { if (!mounted.disposed && mounted.element.isConnected) mounted.row.normalizeHeight(); };
+    const definitions = (['comments', 'attachments', 'annotations'] as const).map(kind => {
+      const ids = records[kind], shown = ids.filter(id => this.matchesChild({ id }));
+      const title = WORKBENCH_DEFINITIONS[kind].title.toLowerCase();
+      return { kind, shown: shown.length, available: ids.length,
+        emptyMessage: ids.length ? `No ${title} match the sidebar tag filters (${ids.length} available). Change the tag conditions or Filter scope to show them.`
+          : `No ${title} available for this Reference.`,
+        load: () => this.project(id, kind, shown) };
     });
+    mounted.tabs = new RecordTabs(content, definitions, id, this.states, this.owner, this.snapshot, heightChanged, this.changed, this.preview);
+    heightChanged();
   }
 
-  private async project(id: string) {
-    const children = this.children.get(id);
-    if (!children) return { annotations: [], attachments: [], notes: [], contexts: [] };
-    // Prepare only this Reference's annotations. Opening References alone does not project all annotation columns.
-    const catalog = { ...this.snapshot.catalog, annotations: [...children.annotations] };
-    const annotations = children.annotations.length ? await projectAnnotationCatalog(catalog, this.snapshot.settings, this.templates, this.snapshot.references) : [];
-    const [attachments, notes] = await Promise.all([
-      projectItemCatalog(catalog, 'attachments', this.snapshot.settings, this.templates, this.snapshot.references, new Set(children.attachments.map(record => libraryKey(record.library, record.key)))),
-      projectItemCatalog(catalog, 'comments', this.snapshot.settings, this.templates, this.snapshot.references, new Set(children.notes.map(note => note.id))),
-    ]);
-    return { annotations, attachments, notes, contexts: [...catalog.annotations, ...(catalog.comments ?? []), ...(catalog.attachments ?? [])] };
+  private project(id: string, kind: WorkbenchKind, ids: string[]): ReturnType<typeof tagRecordTable> {
+    const key = `${id}/${kind}`;
+    const cached = this.pending.get(key);
+    if (cached && cached.ids.length === ids.length && cached.ids.every((id, index) => id === ids[index])) return cached.value;
+    const value = tagRecordTable(this.snapshot, kind, ids, this.templates).catch(error => {
+      if (this.pending.get(key)?.value === value) this.pending.delete(key);
+      throw error;
+    });
+    this.pending.set(key, { ids, value });
+    return value;
   }
 
   private remove(detail: MountedDetails): void {

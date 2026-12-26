@@ -86,7 +86,7 @@ Resurface material by concept or category, and manage the names that organize yo
 ![Tags workbench with assignment counts and expanded annotations](docs/assets/tags.png)
 
 Each record tab shows **shown/available** counts. All tabs remain visible, while
-only the selected tab displays its table. A new expansion selects the first tab
+only the selected tab prepares and displays its records. A new expansion selects the first tab
 with matching records; subsequent filtering, refreshes, and workspace restoration
 retain your chosen tab, even if it becomes empty. Use Left/Right or Home/End to
 move between tab buttons, then Enter or Space to select one.
@@ -98,6 +98,9 @@ assignment type. Both counts use the catalog after global filters. Empty tabs
 distinguish absent records from records hidden by sidebar tag or collection
 filters. Search text and query rules select parent rows; they do not filter the
 records inside these tabs and are not reported as a cause of empty tabs.
+
+Open workbenches share the library snapshot and search indexes. Refresh prepares
+only the workbench types currently open; closed types are prepared when reopened.
 
 ## Installation
 

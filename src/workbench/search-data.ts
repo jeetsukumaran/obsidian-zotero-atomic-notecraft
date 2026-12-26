@@ -15,8 +15,9 @@ function storedFields(fields: Record<string, string>): Record<string, string> {
     .map(([name, descriptor]) => [name, descriptor.value as string]));
 }
 
+/** Rendered columns stay with the UI; their searchable text is already in fields. */
 export function serializeSearchRows(rows: WorkbenchRow[]): WorkbenchRow[] {
-  return rows.map(row => ({ ...row, fields: storedFields(row.fields), customSearch: storedFields(row.customSearch) }));
+  return rows.map(row => ({ ...row, columns: [], fields: storedFields(row.fields), customSearch: storedFields(row.customSearch) }));
 }
 
 /** The worker retains its own per-reference cache across searches. */

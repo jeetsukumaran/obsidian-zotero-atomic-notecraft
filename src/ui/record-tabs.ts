@@ -65,11 +65,12 @@ export class RecordTabs {
     }
     const selected = this.tabs.find(tab => tab.definition.kind === state.selected.get(id))
       ?? this.tabs.find(tab => tab.definition.shown > 0) ?? this.tabs[0];
-    if (selected) this.select(selected);
+    if (selected) this.select(selected, false);
   }
 
-  private select(tab: MountedTab): void {
-    if (this.disposed) return;
+  private select(tab: MountedTab, notify = true): void {
+    if (this.disposed || this.active === tab) return;
+    const selectionChanged = this.state.selected.get(this.id) !== tab.definition.kind;
     this.active = tab;
     this.state.selected.set(this.id, tab.definition.kind);
     for (const candidate of this.tabs) {
@@ -96,7 +97,7 @@ export class RecordTabs {
         if (!this.disposed && this.active === tab) this.heightChanged();
       });
     }
-    this.heightChanged(); this.changed();
+    this.heightChanged(); if (notify && selectionChanged) this.changed();
   }
 
   private mount(tab: MountedTab): void {

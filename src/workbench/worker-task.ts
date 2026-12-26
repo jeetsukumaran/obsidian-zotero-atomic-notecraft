@@ -5,6 +5,8 @@ export class WorkerTask<Input, Result> {
   private pending?: { reject(error: Error): void; cleanup(): void };
   constructor(private readonly source: string, private readonly label: string, private readonly initialize?: () => unknown) {}
 
+  get initialized(): boolean { return this.worker !== undefined; }
+
   run(input: Input, signal?: AbortSignal): Promise<Result> {
     if (this.pending) this.dispose();
     if (signal?.aborted) return Promise.reject(new Error(`${this.label} cancelled.`));

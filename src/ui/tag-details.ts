@@ -2,27 +2,28 @@ import type { RowComponent } from 'tabulator-tables';
 import type AtomicNotecraftPlugin from '../main';
 import { Templates } from '../templates';
 import { ObsidianStore } from '../obsidian-store';
-import { libraryKey, type NoteLinkContext } from '../types';
+import { type NoteLinkContext } from '../types';
 import { projectAnnotationCatalog, projectReferenceCatalog, type WorkbenchRow } from '../workbench/model';
-import { contextID, projectItemCatalog } from '../workbench/items';
+import { projectItemCatalog } from '../workbench/items';
 import { RECORD_WORKBENCH_DEFINITIONS, type WorkbenchKind } from '../workbench/configuration';
 import type { TagRow } from '../workbench/tags';
 import type { WorkbenchSnapshot } from '../workbench/session';
+import { workbenchIndexes } from '../workbench/indexes';
 import { RecordTabs, type RecordTabsState } from './record-tabs';
 import type { AnnotationImages } from './annotation-images';
 
 export async function tagRecordTable(snapshot: WorkbenchSnapshot, kind: WorkbenchKind, ids: string[], templates: Templates): Promise<{ rows: WorkbenchRow[]; contexts: NoteLinkContext[] }> {
-  const pool = new Set(ids), catalog = { ...snapshot.catalog };
+  const pool = new Set(ids), catalog = { ...snapshot.catalog }, index = workbenchIndexes(snapshot);
   if (kind === 'references') {
-    catalog.references = catalog.references.filter(context => pool.has(contextID(context)));
+    catalog.references = ids.flatMap(id => index.references.get(id) ?? []);
     return { rows: await projectReferenceCatalog(catalog, snapshot.settings, templates, snapshot.references), contexts: catalog.references };
   }
   if (kind === 'annotations') {
-    catalog.annotations = catalog.annotations.filter(context => pool.has(libraryKey(context.raw.annotation.library, context.raw.annotation.key)));
+    catalog.annotations = ids.flatMap(id => index.annotations.get(id) ?? []);
     const rows = await projectAnnotationCatalog(catalog, snapshot.settings, templates, snapshot.references);
     return { rows, contexts: catalog.annotations };
   }
-  const rows = await projectItemCatalog(catalog, kind, snapshot.settings, templates, snapshot.references, pool);
+  const rows = await projectItemCatalog(catalog, kind, snapshot.settings, templates, snapshot.references, pool, index);
   return { rows, contexts: kind === 'comments' ? catalog.comments ?? [] : catalog.attachments ?? [] };
 }
 

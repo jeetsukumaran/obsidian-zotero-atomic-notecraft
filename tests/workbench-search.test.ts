@@ -19,7 +19,7 @@ it('allows progressing citation preparation while still terminating stalled sear
   }
   vi.stubGlobal('Worker', FakeWorker);
   const search = new WorkbenchSearch([], [], async () => []);
-  const query = { text: '', rules: [], join: 'all' as const };
+  const query = { text: 'Lovelace', rules: [], join: 'all' as const };
   const result = { matches: [], evidence: {}, referenceMatches: [], referencesWithoutAnnotations: [] };
   const preparing = search.run(query);
   for (let batch = 0; batch < 4; batch++) {
@@ -35,6 +35,7 @@ it('allows progressing citation preparation while still terminating stalled sear
   await timeout;
   expect(workers[0]!.terminate).toHaveBeenCalledOnce();
   const recovered = search.run(query);
+  await Promise.resolve();
   expect(workers).toHaveLength(2);
   workers[1]!.reply({ result });
   await expect(recovered).resolves.toEqual(result);

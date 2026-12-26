@@ -5,8 +5,7 @@ export interface Comment { id: string; record: ZoteroRecord; attachment?: Zotero
 export interface ReferenceChildren { attachments: ZoteroRecord[]; annotations: AnnotationContext[]; notes: Comment[]; }
 
 /** Resolve every child to its live top-level Reference, including standalone attachments. */
-export function projectReferenceChildren(catalog: Catalog): Map<string, ReferenceChildren> {
-  const owners = referenceOwners(catalog.items), records = new Map(catalog.items.map(item => [libraryKey(item.library, item.key), item]));
+export function projectReferenceChildren(catalog: Catalog, owners = referenceOwners(catalog.items), records = new Map(catalog.items.map(item => [libraryKey(item.library, item.key), item]))): Map<string, ReferenceChildren> {
   const result = new Map<string, ReferenceChildren>();
   const children = (id: string): ReferenceChildren => {
     let value = result.get(id);

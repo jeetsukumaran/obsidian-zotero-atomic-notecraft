@@ -25,7 +25,8 @@ describe.each(['annotations', 'references'] as const)('%s workbench list columns
     expect(rows[0]!.columns).toEqual([items]);
     expect(rows[0]!.fields['column.Items']).toBe(items.join('\n'));
     const restored = restoreSearchRows(structuredClone(serializeSearchRows(rows)));
-    expect(restored[0]!.columns).toEqual([items]);
+    expect(restored[0]!.columns).toEqual([]);
+    expect(rows[0]!.columns).toEqual([items]);
     const query = { target: 'custom' as const, text: 'two words', rules: [], join: 'all' as const };
     expect(queryRows(restored, query)).toEqual([rows[0]!.id]);
     expect(queryRows(restored, { ...query, text: '', rules: [{ field: 'column.Items', mode: 'contains', value: 'literal', negate: false }] })).toEqual([rows[0]!.id]);

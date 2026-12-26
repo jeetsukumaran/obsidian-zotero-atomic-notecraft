@@ -2,8 +2,8 @@ import { workbenchActionControls, workbenchSearchControls, workbenchToolbars } f
 import { contextID } from '../workbench/items';
 import { isItemContext, itemActionsMenu } from './item-workbench';
 import { canonical } from '../../packages/query-filters/src';
-import { loadQueryContent } from '../workbench/query-content';
-import { projectQueryGraph } from '../workbench/query-data';
+import { snapshotSearch } from '../workbench/snapshot-search';
+import { workbenchIndexes } from '../workbench/indexes';
 import { migrateCitationName } from '../defaults';
 import { ButtonComponent, DropdownComponent, ItemView, Menu, Modal, Setting, TextComponent, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
 import type { ColumnDefinition } from 'tabulator-tables';
@@ -63,6 +63,9 @@ export class WorkbenchView extends ItemView {
   private images?: AnnotationImages;
   private tableReady?: Promise<void>;
   private matches: string[] = [];
+  private availableCount = 0;
+  private availableReferences = 0;
+  private filteredReferences = 0;
   private generation = 0;
   private queryTimer?: number;
   private searchSyntax: SearchSyntax;
@@ -86,6 +89,8 @@ export class WorkbenchView extends ItemView {
   private valid = false;
   private closed = false;
   private unsubscribe?: () => void;
+  private release?: () => void;
+  private initializing = true;
   private status!: HTMLElement;
   private preview!: HTMLElement;
   private collectionPane!: HTMLElement;
@@ -166,19 +171,22 @@ export class WorkbenchView extends ItemView {
     this.collapsedPanels = workbenchPanels(state.collapsedPanels);
     this.collectionWidth = typeof state.collectionWidth === 'number' && Number.isFinite(state.collectionWidth) ? state.collectionWidth : undefined;
     this.focused = undefined; this.generation++; window.clearTimeout(this.queryTimer);
-    this.renderShell(); this.snapshot = undefined; await this.changed();
+    this.initializing = true;
+    this.renderShell(); this.snapshot = undefined;
+    try { await this.owner.session.ensure(this.kind); this.initializing = false; await this.changed(); }
+    catch (error) { this.initializing = false; this.fail(error); }
     await super.setState(state, result);
   }
   override async onOpen(): Promise<void> {
-    this.closed = false; this.renderShell();
-    this.unsubscribe = this.owner.session.subscribe(options => { void this.changed(options).catch(error => this.fail(error)); });
-    try { await this.owner.session.ensure(this.kind); await this.changed(); }
-    catch (error) { this.fail(error); }
+    this.closed = false;
+    this.release = this.owner.session.retain(this.kind);
+    // Obsidian restores state after onOpen; build once with that state applied.
+    this.unsubscribe = this.owner.session.subscribe(options => { if (!this.initializing) void this.changed(options).catch(error => this.fail(error)); });
   }
   override async onClose(): Promise<void> {
     this.searchDialog?.close();
     this.closed = true; this.generation++; window.clearTimeout(this.queryTimer);
-    this.sidebar?.dispose(); this.sidebarResizer?.dispose(); this.unsubscribe?.(); this.search?.dispose(); this.table?.destroy();
+    this.sidebar?.dispose(); this.sidebarResizer?.dispose(); this.unsubscribe?.(); this.release?.(); this.search?.dispose(); this.table?.destroy();
     this.referenceDetails?.dispose();
     this.images?.dispose();
     this.contentResize?.disconnect(); this.contentRenderer.clear();
@@ -487,7 +495,7 @@ export class WorkbenchView extends ItemView {
     this.sidebar = new WorkbenchSidebar(this.collectionPane, this.sidebarState, this.kind, this.snapshot.catalog,
       [...this.rows.values()].filter(row => this.flags.contains(row.id)), filters => {
         if (filters) this.schedule(); else this.app.workspace.requestSaveLayout();
-      }, width => this.sidebarResizer?.fit(width), names => this.owner.tagOperations.open(names, this.sidebarState.libraries));
+      }, width => this.sidebarResizer?.fit(width), names => this.owner.tagOperations.open(names, this.sidebarState.libraries), [], workbenchIndexes(this.snapshot).tags);
     this.collectionPane.scrollTop = scroll;
   }
 
@@ -529,10 +537,13 @@ export class WorkbenchView extends ItemView {
       return image.bytes;
     }, this.owner.imageActions) : undefined;
     this.rows = new Map(projectedRows.map(row => [row.id, row]));
-    this.fieldNames = [...new Set(projectedRows.flatMap(row => Object.keys(row.fields)))].sort();
+    const available = projectedRows.filter(row => this.flags.contains(row.id));
+    this.availableCount = available.length; this.availableReferences = new Set(available.map(row => row.group)).size;
+    const fieldNames = new Set<string>();
+    for (const row of projectedRows) for (const field of Object.keys(row.fields)) fieldNames.add(field);
+    this.fieldNames = [...fieldNames].sort();
     this.renderRules(); this.renderSidebar(); this.search?.dispose();
-    const plainText = (html: string): string => new DOMParser().parseFromString(html.replace(/<br\s*\/?\s*>|<\/(p|div|li|h[1-6])>/gi, ' '), 'text/html').body.textContent ?? '';
-    const graph = projectQueryGraph(snapshot.catalog, plainText);
+    const search = snapshotSearch(snapshot);
     this.referenceDetails?.dispose();
     this.referenceDetails = this.kind === 'references' ? new ReferenceDetails(this.grid, this.owner, snapshot, this.expandedReferenceItems,
       this.embeddedWorkbenchStates, () => { this.app.workspace.requestSaveLayout(); this.toolbarControls?.updateExpansion(); },
@@ -540,9 +551,9 @@ export class WorkbenchView extends ItemView {
         recordPreview(this.preview, context, this.owner, snapshot, row,
           (element, name, value, embeddedImages) => this.renderField(element, name, value, 'annotation' in context ? 'annotations' : 'comment' in context ? 'comments' : 'attachments', embeddedImages), images);
       }) : undefined;
-    this.queryFields = [...new Set([...graph.fields, ...this.fieldNames, ...this.fieldNames.filter(field => field.startsWith('search.')).map(field => `computed.${field.slice(7)}`)].map(canonical))].sort();
-    graph.fields.push(...workbenchConfiguration(snapshot.settings, this.kind).fields.map(field => `computed.${field.name}`));
-    this.search = new WorkbenchSearch(projectedRows, snapshot.references, (text, mode, library) => this.owner.searchReferences(snapshot, text, mode, library), graph, () => loadQueryContent(graph, snapshot.catalog, snapshot.source));
+    this.queryFields = [...new Set([...search.fields, ...this.fieldNames, ...this.fieldNames.filter(field => field.startsWith('search.')).map(field => `computed.${field.slice(7)}`)].map(canonical))].sort();
+    this.search = new WorkbenchSearch(projectedRows, snapshot.references, (text, mode, library) => this.owner.searchReferences(snapshot, text, mode, library), { engine: search.engine, annotated: search.annotated, content: search.content,
+      fields: workbenchConfiguration(snapshot.settings, this.kind).fields.map(field => `computed.${field.name}`) });
     if (preserveView) {
       this.collectionPane.scrollTop = collectionScroll;
       await this.runQuery(true);
@@ -629,7 +640,7 @@ export class WorkbenchView extends ItemView {
       this.referenceDetails?.setTagFilter(this.sidebarState);
       this.images?.clearCells();
       this.contentResize?.disconnect();
-      // Tabulator clones data when retrieving rows. Keep lazy fields and source records outside the table.
+      // Keep lazy search fields and source records outside table rendering and sorting.
       const datePrefix = WORKBENCH_ITEM_FIELDS[this.kind];
       const data = matches.flatMap(id => { const row = this.rows.get(id); return row ? [{ id: row.id, group: row.group, groupLabel: row.groupLabel,
         dateAdded: row.dateAdded ?? row.fields[`${datePrefix}.dateAdded`] ?? '', dateModified: row.dateModified ?? row.fields[`${datePrefix}.dateModified`] ?? '',
@@ -639,7 +650,9 @@ export class WorkbenchView extends ItemView {
       else await this.table?.setData(data);
       if (generation !== this.generation || this.closed) return;
       this.mouseSelected = new Set(mouseSelected); this.table?.selectRow(mouseSelected);
-      this.matches = matches; this.result = result; this.valid = true; this.appliedScope = scopeKey; this.appliedText = this.text;
+      this.matches = matches;
+      this.filteredReferences = new Set(this.matches.map(id => this.rows.get(id)!.group)).size;
+      this.result = result; this.valid = true; this.appliedScope = scopeKey; this.appliedText = this.text;
       if (this.text.trim() || this.rules.length) this.table?.showColumn('matchReason'); else this.table?.hideColumn('matchReason');
       this.updateStatus();
       if (this.focused) await this.showPreview(this.focused);
@@ -679,14 +692,12 @@ export class WorkbenchView extends ItemView {
       if (!this.status.style.minHeight) this.status.style.minHeight = `${this.status.getBoundingClientRect().height}px`;
       this.status.setText(message); return;
     }
-    const available = [...this.rows.values()].filter(row => this.flags.contains(row.id));
-    const availableReferences = new Set(available.map(row => row.group)).size;
-    const filteredReferences = new Set(this.matches.map(id => this.rows.get(id)!.group)).size;
+    const availableCount = this.availableCount, availableReferences = this.availableReferences, filteredReferences = this.filteredReferences;
     const describe = (annotations: number, references: number): string => `${annotations.toLocaleString()} ${annotations === 1 ? WORKBENCH_DEFINITIONS[this.kind ?? 'annotations'].noun : WORKBENCH_DEFINITIONS[this.kind].title.toLowerCase()} from ${references.toLocaleString()} ${references === 1 ? 'reference' : 'references'}`;
     this.status.empty();
     const summary = this.status.createDiv({ cls: 'zan-workbench-summary' });
     summary.createEl('strong', { text: this.kind === 'references' ? `${this.matches.length.toLocaleString()} ${this.matches.length === 1 ? 'reference' : 'references'}` : describe(this.matches.length, filteredReferences) });
-    summary.createSpan({ text: ` shown out of ${this.kind === 'references' ? `${available.length.toLocaleString()} ${available.length === 1 ? 'reference' : 'references'}` : describe(available.length, availableReferences)} available` });
+    summary.createSpan({ text: ` shown out of ${this.kind === 'references' ? `${availableCount.toLocaleString()} ${availableCount === 1 ? 'reference' : 'references'}` : describe(availableCount, availableReferences)} available` });
     if (this.text.trim() && this.result) {
       const expanded = this.matches.filter(id => this.result!.evidence[id]?.kind === 'similar').length;
       this.status.createDiv({ text: `${this.matches.length - expanded} baseline matches · ${expanded} similar-spelling additions` });
@@ -705,8 +716,10 @@ export class WorkbenchView extends ItemView {
       }
     }
     if (this.result?.unknownCount) this.status.createDiv({ text: `${this.result.unknownCount} rows could not be evaluated because requested data is unavailable.` });
-    const count = this.matches.filter(id => this.flags.flagged(id)).length;
-    this.status.createDiv({ text: `${this.matches.length} filtered · ${count} flagged · ${this.matches.length - count} unflagged · ${this.mouseSelected.size} mouse selected · Actions: ${this.targets().length} ${TARGET_LABELS[this.actionTarget].toLowerCase()}${this.flags.pool ? ` · pool limited to ${this.flags.pool.size} ${WORKBENCH_DEFINITIONS[this.kind].title.toLowerCase()}` : ''}${this.snapshot?.catalog.warnings.length ? ` · ${this.snapshot.catalog.warnings.length} catalog warnings (see console)` : ''}` });
+    const count = this.matches.reduce((count, id) => count + Number(this.flags.flagged(id)), 0);
+    const actionCount = this.actionTarget === 'all-filtered' ? this.matches.length : this.actionTarget === 'flagged' ? count
+      : this.actionTarget === 'unflagged' ? this.matches.length - count : this.mouseSelected.size;
+    this.status.createDiv({ text: `${this.matches.length} filtered · ${count} flagged · ${this.matches.length - count} unflagged · ${this.mouseSelected.size} mouse selected · Actions: ${actionCount} ${TARGET_LABELS[this.actionTarget].toLowerCase()}${this.flags.pool ? ` · pool limited to ${this.flags.pool.size} ${WORKBENCH_DEFINITIONS[this.kind].title.toLowerCase()}` : ''}${this.snapshot?.catalog.warnings.length ? ` · ${this.snapshot.catalog.warnings.length} catalog warnings (see console)` : ''}` });
     this.status.style.removeProperty('min-height');
   }
   private fail(error: unknown): void { this.valid = false; this.updateStatus(); this.status.setText(errorMessage(error)); }

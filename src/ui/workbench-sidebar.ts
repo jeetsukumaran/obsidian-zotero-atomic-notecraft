@@ -3,7 +3,7 @@ import { renderTagText } from './tag-text';
 import { ButtonComponent, Menu, TextComponent, setIcon } from 'obsidian';
 import { collectionClosure } from '../selection';
 import { errorMessage, libraryKey, type Catalog, type ZoteroRecord } from '../types';
-import { buildTagIndex, matchingTagIDs, tagNames, TAG_SOURCES, FILTER_SCOPES, TAG_CONDITIONS, type ScopeItem, type TagCondition, type TagSource, type WorkbenchScope, type WorkbenchSidebarState } from '../workbench/scope';
+import { buildTagIndex, matchingTagIDs, tagNames, TAG_SOURCES, FILTER_SCOPES, TAG_CONDITIONS, type TagIndex, type ScopeItem, type TagCondition, type TagSource, type WorkbenchScope, type WorkbenchSidebarState } from '../workbench/scope';
 import { SidebarNameSearch } from './sidebar-name-search';
 import { TagSelection } from '../workbench/tag-selection';
 import type { WorkbenchKind } from '../workbench/configuration';
@@ -40,8 +40,8 @@ export class WorkbenchSidebar {
 
   constructor(private readonly container: HTMLElement, private readonly state: WorkbenchSidebarState, private readonly kind: WorkbenchKind,
     private readonly catalog: Catalog, private readonly rows: readonly ScopeItem[], private readonly changed: (filters: boolean) => void,
-    private readonly fitWidth: (width: number) => void, private readonly renameTags: (names: string[]) => void, extraLibraries: NonNullable<ZoteroRecord['library']>[] = []) {
-    this.index = buildTagIndex(catalog);
+    private readonly fitWidth: (width: number) => void, private readonly renameTags: (names: string[]) => void, extraLibraries: NonNullable<ZoteroRecord['library']>[] = [], index?: TagIndex) {
+    this.index = index ?? buildTagIndex(catalog);
     this.libraries = new Map([...extraLibraries.map(library => [libraryKey(library, ''), library] as const), ...[...catalog.items, ...catalog.collections].map(item => [libraryKey(item.library, ''), item.library] as const)]);
     this.render();
   }

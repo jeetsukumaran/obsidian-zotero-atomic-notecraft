@@ -8,8 +8,22 @@ export interface QueryGraph { nodes: QueryRecord[]; fields: string[]; }
 const relations = ['creator', 'tag', 'collection', 'note', 'comment', 'attachment', 'annotation', 'parent', 'reference', 'related'];
 const roles = ['author', 'editor', 'translator', 'contributor', 'bookAuthor', 'seriesEditor', 'reviewedAuthor', 'interviewee', 'interviewer', 'director', 'producer', 'artist', 'performer'];
 
-/** DOM parsing happens once, before the graph is transferred to the worker. */
-export function projectQueryGraph(catalog: Catalog, plainText: (html: string) => string): QueryGraph {
+/** Field help must not allocate a search graph when opening a workbench. */
+export function queryGraphFields(catalog: Pick<Catalog, 'items' | 'queryFields' | 'queryFieldsByType' | 'queryFieldMappings'>): string[] {
+  const fields = new Set(fieldNames(catalog.queryFields ?? [], roles));
+  for (const names of Object.values(catalog.queryFieldsByType ?? {})) for (const name of names) fields.add(canonical(name));
+  for (const mappings of Object.values(catalog.queryFieldMappings ?? {})) for (const name of Object.values(mappings)) fields.add(canonical(name));
+  for (const item of catalog.items) {
+    for (const name of Object.keys(item.data)) fields.add(canonical(name));
+    for (const creator of Array.isArray(item.data.creators) ? item.data.creators : []) {
+      if (isObject(creator) && typeof creator.creatorType === 'string') fields.add(canonical(creator.creatorType));
+    }
+  }
+  return [...fields];
+}
+
+/** Build from native records; the host supplies HTML-to-text conversion. */
+export function projectQueryGraph(catalog: Pick<Catalog, 'items' | 'collections' | 'queryFields' | 'queryFieldsByType' | 'queryFieldMappings'>, plainText: (html: string) => string): QueryGraph {
   const owners = referenceOwners(catalog.items);
   const nodes: QueryRecord[] = [];
   const byID = new Map<string, QueryRecord>();

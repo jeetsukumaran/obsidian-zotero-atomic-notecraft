@@ -40,7 +40,8 @@ describe('combined annotation columns', () => {
     const catalog = buildCatalog(records, collections, settings);
     const rows = await projectAnnotationCatalog(catalog, settings, new Templates(new MemoryVault()));
     const restored = restoreSearchRows(structuredClone(serializeSearchRows(rows)));
-    expect(restored[1]!.columns).toEqual(rows[1]!.columns);
+    expect(restored[1]!.columns).toEqual([]);
+    expect(rows[1]!.columns.length).toBeGreaterThan(0);
     for (const text of ['quoted', 'richness']) expect(queryRows(restored, { target: 'custom', text, rules: [], join: 'all' })).toEqual([rows[1]!.id]);
     const expected = '<script>quoted text</script>\nSecond line\nSpecies richness across islands';
     expect(rows[1]!.fields['column.Annotation']).toBe(expected);

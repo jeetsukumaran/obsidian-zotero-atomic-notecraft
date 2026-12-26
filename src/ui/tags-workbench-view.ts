@@ -10,6 +10,7 @@ import { Templates } from '../templates';
 import { ObsidianStore } from '../obsidian-store';
 import { RichContentRenderer } from '../rich-content';
 import { renderRichContent } from './rich-content';
+import { workbenchIndexes } from '../workbench/indexes';
 import { buildTagRecords, projectTags, tagMembers, tagRecordIDs, type TagRow } from '../workbench/tags';
 import { tagExpressionActive, tagViewExpression } from '../workbench/tag-expression';
 import { editTagExpression } from './tag-expression-editor';
@@ -45,6 +46,9 @@ const strings = (value: unknown): string[] => Array.isArray(value) ? value.filte
 export class TagsWorkbenchView extends ItemView {
   private snapshot?: WorkbenchSnapshot;
   private unsubscribe?: () => void;
+  private release?: () => void;
+  private initializing = true;
+  private projection?: { snapshot: WorkbenchSnapshot; key: string; rows: TagRow[] };
   private table?: Tabulator;
   private ready = false;
   private closed = false;
@@ -112,21 +116,22 @@ export class TagsWorkbenchView extends ItemView {
     this.columnWidths = new Map(Object.entries(isObject(state.columnWidths) ? state.columnWidths : {}).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] >= 36));
     this.collapsedGroups = new Set(strings(state.collapsedGroups));
     await super.setState(state, result);
-    if (this.snapshot) { this.shell(); this.renderSidebar(); await this.project(); }
+    this.initializing = true; this.shell();
+    try { await this.owner.session.ensure('tags'); if (this.closed) return; this.snapshot = this.owner.session.snapshot; this.initializing = false; this.renderSidebar(); await this.project(); }
+    catch (error) { this.initializing = false; if (!this.closed) this.fail(error); }
   }
   override async onOpen(): Promise<void> {
-    this.shell();
+    this.closed = false; this.release = this.owner.session.retain('tags');
     this.unsubscribe = this.owner.session.subscribe(() => {
+      if (this.initializing || this.closed) return;
       const snapshot = this.owner.session.snapshot;
       if (snapshot && snapshot !== this.snapshot && snapshot.catalog.tagLibraries !== undefined) {
         this.snapshot = snapshot; if (!this.previewTagID) this.resetPreview(); this.renderSidebar(); void this.project();
       } else this.updateStatus();
     });
-    try { await this.owner.session.ensure('tags'); if (!this.snapshot) { this.snapshot = this.owner.session.snapshot; this.renderSidebar(); await this.project(); } }
-    catch (error) { this.fail(error); }
   }
   override async onClose(): Promise<void> {
-    this.closed = true; this.generation++; this.searchDialog?.close(); this.expressionController?.abort(); window.clearTimeout(this.timer); this.unsubscribe?.(); this.disposeTable(); this.sidebar?.dispose(); this.resizer?.dispose(); this.resize?.disconnect(); this.renderer.clear();
+    this.closed = true; this.generation++; this.searchDialog?.close(); this.expressionController?.abort(); window.clearTimeout(this.timer); this.unsubscribe?.(); this.release?.(); this.disposeTable(); this.sidebar?.dispose(); this.resizer?.dispose(); this.resize?.disconnect(); this.renderer.clear();
   }
   private save(): void { this.app.workspace.requestSaveLayout(); }
   private available(): boolean { return this.valid && this.ready && !this.closed && this.snapshot === this.owner.session.snapshot && !this.owner.session.busy && !this.owner.session.refreshing && !this.owner.session.needsRefresh; }
@@ -205,13 +210,13 @@ export class TagsWorkbenchView extends ItemView {
   private renderSidebar(): void {
     if (!this.snapshot) return;
     this.sidebar?.dispose(); this.pane.empty();
-    const allTags = buildTagRecords(this.snapshot.catalog, this.snapshot.settings);
+    const allTags = workbenchIndexes(this.snapshot).tagRecords(this.snapshot.settings);
     this.sidebar = new WorkbenchSidebar(this.pane, this.scopeState, 'references', this.snapshot.catalog, this.snapshot.references,
       filters => { if (filters) this.schedule(); else this.save(); }, width => this.resizer?.fit(width), names => {
         const tags = allTags.filter(tag => names.includes(tag.name)
           && (!this.scopeState.libraries || this.scopeState.libraries.includes(libraryKey(tag.library, ''))));
         this.owner.tagOperations.rename(tags);
-      }, allTags.map(tag => tag.library));
+      }, allTags.map(tag => tag.library), workbenchIndexes(this.snapshot).tags);
   }
   private schedule(): void { this.valid = false; this.generation++; this.expressionController?.abort(); window.clearTimeout(this.timer); this.timer = window.setTimeout(() => { void this.project(); }, 150); this.save(); }
   private async project(): Promise<void> {
@@ -223,13 +228,18 @@ export class TagsWorkbenchView extends ItemView {
       const scope = this.sidebar?.scope(), matches = scopePredicate(scope ?? {}, 'references');
       const scoped = !!scope?.collections || Object.keys(this.scopeState.tagConditions).length > 0;
       const owners = scoped ? new Set(snapshot.references.filter(matches).map(reference => reference.id)) : undefined;
-      const tags = buildTagRecords(snapshot.catalog, snapshot.settings, owners, this.assignment).filter(tag => (!this.pool || this.pool.has(tag.id))
-        && (!scope?.libraries || scope.libraries.includes(libraryKey(tag.library, ''))));
-      const rows = await projectTags(tags, new Templates(new ObsidianStore(this.app)), snapshot.settings, {
-        conflate: this.conflation, group: this.grouping, signal, regex: (names, expression) => runTagWorker({ operation: 'labels', names, expression }, signal),
-      });
+      const key = JSON.stringify([scope, this.pool && [...this.pool], this.assignment, this.conflation, this.grouping]);
+      let rows = this.projection?.snapshot === snapshot && this.projection.key === key ? this.projection.rows : undefined;
+      if (!rows) {
+        const tags = workbenchIndexes(snapshot).tagRecords(snapshot.settings, owners, this.assignment).filter(tag => (!this.pool || this.pool.has(tag.id))
+          && (!scope?.libraries || scope.libraries.includes(libraryKey(tag.library, ''))));
+        rows = await projectTags(tags, new Templates(new ObsidianStore(this.app)), snapshot.settings, {
+          conflate: this.conflation, group: this.grouping, signal, regex: (names, expression) => runTagWorker({ operation: 'labels', names, expression }, signal),
+        });
+        if (!signal.aborted) this.projection = { snapshot, key, rows };
+      }
       if (this.closed || generation !== this.generation || snapshot !== this.snapshot) return;
-      const matching = new Set(await runTagWorker({ operation: 'search', records: tagSearchRecords(rows), text: this.text, syntax: this.searchSyntax }, signal));
+      const matching = new Set(this.text.trim() ? await runTagWorker({ operation: 'search', records: tagSearchRecords(rows), text: this.text, syntax: this.searchSyntax }, signal) : rows.map(row => row.id));
       if (this.closed || generation !== this.generation || snapshot !== this.snapshot) return;
       const visible = new Set(this.flags.visible(matching, this.flagVisibility));
       this.rows = rows.filter(row => visible.has(row.id));
@@ -307,8 +317,9 @@ export class TagsWorkbenchView extends ItemView {
     if (this.owner.session.busy) { this.status.setText('A Zotero workbench operation is running…'); return; }
     if (this.owner.session.needsRefresh) { this.status.setText('Refresh required before using tag actions.'); return; }
     if (!this.valid) return;
-    const rows = this.activeRows();
-    this.status.setText(`${rows.length} tag ${rows.length === 1 ? 'row' : 'rows'} · ${tagMembers(rows).length} Zotero tags · ${this.selected.size} mouse-selected · Actions: ${this.targets().length} ${TARGET_LABELS[this.target].toLowerCase()}${this.pool ? ' · bounded tag subset' : ''}`);
+    const rows = this.rows;
+    const actionCount = this.available() ? rows.reduce((count, row) => count + Number(this.target === 'all-filtered' || (this.target === 'mouse-selected' ? this.selected.has(row.id) : this.flags.flagged(row.id) === (this.target === 'flagged'))), 0) : 0;
+    this.status.setText(`${rows.length} tag ${rows.length === 1 ? 'row' : 'rows'} · ${tagMembers(rows).length} Zotero tags · ${this.selected.size} mouse-selected · Actions: ${actionCount} ${TARGET_LABELS[this.target].toLowerCase()}${this.pool ? ' · bounded tag subset' : ''}`);
   }
   private fail(error: unknown): void { this.valid = false; this.status?.setText(errorMessage(error)); }
   private expression(key: 'grouping' | 'conflation'): void {

@@ -17,7 +17,7 @@ import { propertyErrorDecision } from './ui/property-error-dialog';
 import { AnnotationExporter } from './exporter';
 import { ObsidianStore } from './obsidian-store';
 import { Templates } from './templates';
-import { errorMessage, isObject, type Catalog, type DatabaseReadMode, type DeviceSettings, type LibraryChoice, type Settings, type ZoteroSource } from './types';
+import { libraryKey, errorMessage, isObject, type Catalog, type DatabaseReadMode, type DeviceSettings, type LibraryChoice, type Settings, type ZoteroSource } from './types';
 import { AtomicNotecraftSettingsTab } from './ui/settings-tab';
 import { TemplateFieldsView, TEMPLATE_FIELDS_VIEW } from './ui/template-fields-view';
 import { ZoteroClient, localEndpoint, type HttpRequest } from './zotero';
@@ -25,6 +25,8 @@ import { WorkbenchView } from './ui/workbench-view';
 import { ItemOperations } from './ui/item-operations';
 import { ReferenceOperations } from './ui/reference-operations';
 import { AnnotationImageActions } from './ui/annotation-image-actions';
+import { workbenchIndexes } from './workbench/indexes';
+import { referenceOwners } from './reference-records';
 import { projectItemCatalog, projectItemContexts } from './workbench/items';
 import { WORKBENCH_DEFINITIONS, type WorkbenchViewKind } from './workbench/configuration';
 import { WorkbenchSession, type WorkbenchSnapshot } from './workbench/session';
@@ -62,7 +64,7 @@ export default class AtomicNotecraftPlugin extends Plugin {
     const references = projectReferences(catalog);
     return { catalog, references, source, settings };
   }, (snapshot, kind) => {
-    if (kind === 'comments' || kind === 'attachments') return projectItemCatalog(snapshot.catalog, kind, snapshot.settings, new Templates(new ObsidianStore(this.app)), snapshot.references);
+    if (kind === 'comments' || kind === 'attachments') return projectItemCatalog(snapshot.catalog, kind, snapshot.settings, new Templates(new ObsidianStore(this.app)), snapshot.references, undefined, workbenchIndexes(snapshot));
     const project = kind === 'annotations' ? projectAnnotationCatalog : projectReferenceCatalog;
     return project(snapshot.catalog, snapshot.settings, new Templates(new ObsidianStore(this.app)), snapshot.references);
   });
@@ -198,8 +200,15 @@ export default class AtomicNotecraftPlugin extends Plugin {
   private async catalog(client: ZoteroSource): Promise<Catalog> {
     const catalog = await client.loadCatalog();
     if (client instanceof ZoteroDatabase) { this.libraries = client.libraries; this.activeReadMode = client.activeReadMode ?? ''; }
-    const items = projectItemContexts(catalog, this.settings);
-    this.connectionStatus = `${catalog.references.length} references, ${items.comments.length} comments, ${items.attachments.length} attachments, ${catalog.annotations.length} annotations, and ${catalog.collections.length} collections`;
+    const owners = referenceOwners(catalog.items);
+    let comments = 0, attachments = 0;
+    for (const item of catalog.items) {
+      const id = libraryKey(item.library, item.key), owner = owners.get(id);
+      if (!owner || item.data.linkMode === 'embedded_image') continue;
+      if (item.data.itemType === 'attachment') attachments++;
+      if (item.data.itemType === 'note' && owner !== id) comments++;
+    }
+    this.connectionStatus = `${catalog.references.length} references, ${comments} comments, ${attachments} attachments, ${catalog.annotations.length} annotations, and ${catalog.collections.length} collections`;
     return catalog;
   }
 

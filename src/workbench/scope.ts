@@ -56,8 +56,8 @@ export interface TagIndex {
 }
 
 /** Index native tags by Reference family once; standalone notes differ from child notes. */
-export function buildTagIndex(catalog: Catalog): TagIndex {
-  const resolved = referenceOwners(catalog.items), owners = new Map<string, string>(), families = new Map<string, ReferenceTags>();
+export function buildTagIndex(catalog: Catalog, resolved = referenceOwners(catalog.items)): TagIndex {
+  const owners = new Map<string, string>(), families = new Map<string, ReferenceTags>();
   const items: TagIndex['items'] = new Map();
   for (const item of catalog.items) {
     const id = libraryKey(item.library, item.key), owner = resolved.get(id);

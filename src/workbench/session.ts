@@ -21,6 +21,19 @@ export class WorkbenchSession {
   get refreshing(): boolean { return this.loading !== undefined; }
   private readonly listeners = new Set<(options?: WorkbenchRefreshOptions) => void>();
   private readonly requestedKinds = new Set<WorkbenchViewKind>();
+  private readonly views = new Map<WorkbenchViewKind, number>();
+  retain(kind: WorkbenchViewKind): () => void {
+    this.views.set(kind, (this.views.get(kind) ?? 0) + 1);
+    this.requestedKinds.add(kind);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const remaining = this.views.get(kind)! - 1;
+      if (remaining) this.views.set(kind, remaining);
+      else { this.views.delete(kind); this.requestedKinds.delete(kind); }
+    };
+  }
   constructor(private readonly load: () => Promise<WorkbenchSnapshot>,
     private readonly project: (snapshot: WorkbenchSnapshot, kind: WorkbenchKind) => Promise<WorkbenchRow[]>) {}
   subscribe(listener: (options?: WorkbenchRefreshOptions) => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }

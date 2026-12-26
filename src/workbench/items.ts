@@ -1,3 +1,4 @@
+import type { WorkbenchIndexes } from './indexes';
 import { setTimeout as delay } from 'node:timers/promises';
 import { localDateFields } from '../date-time';
 import { referenceOwners } from '../reference-records';
@@ -13,11 +14,13 @@ export function contextID(context: NoteLinkContext): string {
 }
 
 /** Project real items only. Ownership, deletion, and library boundaries have one authority. */
-export function projectItemContexts(catalog: Catalog, settings: Settings): { comments: CommentContext[]; attachments: AttachmentContext[] } {
-  const owners = referenceOwners(catalog.items);
-  const references = new Map(catalog.references.map(context => [contextID(context), context]));
+export function projectItemContexts(catalog: Catalog, settings: Settings, onlyIDs?: ReadonlySet<string>, index?: WorkbenchIndexes): { comments: CommentContext[]; attachments: AttachmentContext[] } {
+  const owners = index?.owners ?? referenceOwners(catalog.items);
+  const references = index?.references ?? new Map(catalog.references.map(context => [contextID(context), context]));
   const comments: CommentContext[] = [], attachments: AttachmentContext[] = [];
-  for (const record of catalog.items) {
+  const records = onlyIDs && index ? [...onlyIDs].flatMap(id => index.items.get(id) ?? []) : catalog.items;
+  for (const record of records) {
+    if (onlyIDs && !onlyIDs.has(libraryKey(record.library, record.key))) continue;
     if (!['note', 'attachment'].includes(stringValue(record.data.itemType)) || record.data.linkMode === 'embedded_image') continue;
     const id = libraryKey(record.library, record.key), owner = owners.get(id), reference = references.get(owner ?? '');
     if (!reference || record.data.itemType === 'note' && owner === id) continue;
@@ -37,9 +40,8 @@ export function projectItemContexts(catalog: Catalog, settings: Settings): { com
   return { comments, attachments };
 }
 
-export async function projectItemCatalog(catalog: Catalog, kind: 'comments' | 'attachments', settings: Settings, templates: Templates, searchReferences = projectReferences(catalog), onlyIDs?: ReadonlySet<string>): Promise<WorkbenchRow[]> {
-  const contexts = projectItemContexts(catalog, settings);
-  if (onlyIDs) { contexts.comments = contexts.comments.filter(context => onlyIDs.has(context.zt.stableID)); contexts.attachments = contexts.attachments.filter(context => onlyIDs.has(context.zt.stableID)); }
+export async function projectItemCatalog(catalog: Catalog, kind: 'comments' | 'attachments', settings: Settings, templates: Templates, searchReferences = projectReferences(catalog), onlyIDs?: ReadonlySet<string>, index?: WorkbenchIndexes): Promise<WorkbenchRow[]> {
+  const contexts = projectItemContexts(catalog, settings, onlyIDs, index);
   const items: ItemContext[] = contexts[kind];
   if (kind === 'comments') {
     for (const context of contexts.comments) context.comment.title = await templates.renderTextTemplate('commentTitle', settings, context);
