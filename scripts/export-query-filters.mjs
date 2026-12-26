@@ -20,7 +20,7 @@ try {
   }
   await hash(stage);
   const { version } = JSON.parse(await readFile(join(engine, 'package.json'), 'utf8'));
-  await writeFile(join(stage, 'provenance.json'), JSON.stringify({ version, repository: 'https://github.com/jeetsukumaran/obsidian-zotero-notecraft', path: 'packages/query-filters', contentSHA256: createHash('sha256').update(JSON.stringify(files)).digest('hex'), files }, null, 2) + '\n');
+  await writeFile(join(stage, 'provenance.json'), JSON.stringify({ version, repository: 'https://github.com/jeetsukumaran/obsidian-zotero-atomic-notecraft', path: 'packages/query-filters', contentSHA256: createHash('sha256').update(JSON.stringify(files)).digest('hex'), files }, null, 2) + '\n');
   await mkdir(join(root, 'dist'), { recursive: true });
   const destination = join(root, `dist/query-filters-${version}.tgz`);
   execFileSync('tar', ['-czf', destination, '-C', stage, '.'], { stdio: 'inherit' });
