@@ -1,7 +1,7 @@
 import { scalarText } from '../scalar-text';
 import { ButtonComponent } from 'obsidian';
 import type AtomicNotecraftPlugin from '../main';
-import { bibliographicNoteTargets } from '../bibliographic-notes';
+import { citationNoteTargets } from '../citation-notes';
 import { CommentExporter } from '../comment-exporter';
 import { ObsidianStore } from '../obsidian-store';
 import { libraryKey, stringValue, type NoteLinkContext } from '../types';
@@ -78,7 +78,7 @@ export function recordPreview(container: HTMLElement, context: NoteLinkContext, 
   const referenceFields = previewFields(reference);
   if (kind !== 'Reference') previewField(referenceFields, 'Reference ID', libraryKey({ type: context.zt.libraryType, id: context.zt.libraryID }, context.zt.referenceKey));
   previewField(referenceFields, 'Citation key', context.reference.citationKey);
-  const references = bibliographicNoteTargets([context]).references;
+  const references = citationNoteTargets([context]).references;
   const zotero = previewActions(card, 'Zotero');
   if (annotation) action(zotero, 'Open annotation in Zotero', () => owner.openZoteroTargets([context], 'annotations'));
   else if (comment || attachment) action(zotero, `Select ${kind.toLowerCase()} in Zotero`, () => owner.itemOperations.openItems([context], snapshot, 'zotero'));
@@ -86,7 +86,7 @@ export function recordPreview(container: HTMLElement, context: NoteLinkContext, 
   const notes = previewActions(card, 'Obsidian');
   if (annotation) action(notes, 'Open Annotation note', () => owner.openAnnotationNotes([context], snapshot));
   if (comment) action(notes, 'Open Comment note', () => owner.itemOperations.openComments([context], snapshot));
-  action(notes, 'Open bibliographic note', () => owner.referenceOperations.openBibliographicNotes(references), !references.length);
+  action(notes, 'Open citation note', () => owner.referenceOperations.openCitationNotes(references), !references.length);
   const related = previewActions(card, 'Workbenches');
   action(related, 'Show Reference workbench', () => owner.openWorkbench({ pool: references.map(contextID) }, 'tab', 'references'), !references.length);
 
@@ -103,7 +103,7 @@ export function recordPreview(container: HTMLElement, context: NoteLinkContext, 
     const content = previewSection(container, 'Note').createDiv();
     render(content, 'comment.note', context.comment.note);
     const exporter = new CommentExporter(new ObsidianStore(owner.app), { ...snapshot.settings, importImages: true, missingImagePolicy: 'export' }, snapshot.catalog, snapshot.source);
-    void exporter.renderContent({ ...context, commentsBase: 'References/Comments' }, true).then(entry => {
+    void exporter.renderContent({ ...context, commentsBase: 'Sources/Notes' }, true).then(entry => {
       if (content.isConnected) { content.empty(); render(content, 'comment.note', entry.scope.comment.note, entry.embeddedImages); }
     }).catch(error => { if (content.isConnected) content.createEl('p', { text: `Preview: ${String(error)}` }); });
   } else if (attachment) {
@@ -139,7 +139,7 @@ export function tagPreview(container: HTMLElement, row: TagRow, owner: AtomicNot
   const ids = new Set(row.owners);
   const references = snapshot.catalog.references.filter(reference => ids.has(contextID(reference)));
   action(previewActions(card, 'Zotero'), 'Open References in Zotero', () => owner.openZoteroTargets(references, 'references'), !references.length);
-  action(previewActions(card, 'Obsidian'), 'Open bibliographic notes', () => owner.referenceOperations.openBibliographicNotes(references), !references.length);
+  action(previewActions(card, 'Obsidian'), 'Open citation notes', () => owner.referenceOperations.openCitationNotes(references), !references.length);
   action(previewActions(card, 'Workbenches'), 'Show Reference workbench', () => owner.openWorkbench({ pool: row.owners }, 'tab', 'references'), !references.length);
   const counts = previewFields(previewSection(container, 'Tagged'));
   for (const kind of Object.keys(RECORD_WORKBENCH_DEFINITIONS) as WorkbenchKind[]) previewField(counts, RECORD_WORKBENCH_DEFINITIONS[kind].title, String(row.counts[kind]));

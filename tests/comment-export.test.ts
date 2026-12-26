@@ -22,16 +22,17 @@ it('converts formatting, math, links, citation text, and embedded-image referenc
   expect(text).toContain('![[EMBED001.png]]'); expect(text).not.toContain('bad()');
 });
 
-it('generates stable Comment destinations, properties, Markdown and bibliographic backlinks', async () => {
+it('generates stable Comment destinations, properties, Markdown and citation backlinks', async () => {
   const input = itemFixture(), vault = new MemoryVault(), exporter = new CommentExporter(vault, input.settings, input.catalog, input.source);
-  const result = await exporter.export(input.comments, { bibliographicNotes: true });
-  expect(result.errors).toEqual([]); expect(result.created).toBe(2); expect(result.bibliographicNotes?.created).toBe(1);
-  const path = result.notes[0]!.path; expect(path).toBe('References/Comments/user-12345/COMMENT1.md');
+  const result = await exporter.export(input.comments, { citationNotes: true });
+  expect(result.errors).toEqual([]); expect(result.created).toBe(2); expect(result.citationNotes?.created).toBe(1);
+  const timestamp = String(input.comments[0]!.comment.dateAdded).replace(/[-:T]/g, '');
+  const path = result.notes[0]!.path; expect(path).toBe(`Sources/Notes/lovelace2024/lovelace2024--${timestamp}__First research question.md`);
   const note = await vault.read(path); expect(note).toContain('First **research** question');
-  expect(note).toContain('zotero://select/library/items/COMMENT1'); expect(note).toContain('reference-bibliographic-note');
+  expect(note).toContain('zotero://select/library/items/COMMENT1'); expect(note).toContain('reference-citation-note');
   expect(parseNote(note).document.toJS()).toMatchObject({ title: 'First research question', keywords: ['question', 'islands', 'evolution'] });
-  const bibliography = await vault.read(result.bibliographicNotes!.notes[0]!.path);
-  expect(parseNote(bibliography).document.toJS()['reference-comments']).toEqual(result.notes.map(note => `[[${note.path}]]`));
+  const citationNote = await vault.read(result.citationNotes!.notes[0]!.path);
+  expect(parseNote(citationNote).document.toJS()['reference-comments']).toEqual(result.notes.map(note => `[[${note.path}]]`));
   expect(input.comments[0]!.comment.title).toBe('');
 });
 
@@ -44,13 +45,14 @@ it('opens existing outputs without regenerating; explicit regeneration preserves
   await exporter.export([input.comments[0]!]); expect(await vault.read(note.path)).toContain('personal: keep'); expect(await vault.read(note.path)).not.toContain('User body');
 });
 
-it('updates existing bibliography backlinks without replacing its user-written body', async () => {
+it('updates existing Citation-note backlinks without replacing its user-written body', async () => {
   const input = itemFixture(), vault = new MemoryVault(), exporter = new CommentExporter(vault, input.settings, input.catalog, input.source);
   const destination = await exporter.destination(input.comments[0]!);
-  vault.files.set(destination.context.bibliographicNote!.vaultNotePath!, '---\nreference-comments: ["[[Other.md]]"]\n---\nPersonal bibliography body');
+  vault.files.set(destination.context.citationNote!.vaultNotePath!, '---\nreference-comments: ["[[Other.md]]"]\n---\nPersonal Citation-note body');
   const result = await exporter.export(input.comments); expect(result.errors).toEqual([]);
-  const text = await vault.read(destination.context.bibliographicNote!.vaultNotePath!);
-  expect(text).toContain('Personal bibliography body'); expect(text).toContain('[[Other.md]]'); expect(text).toContain('COMMENT2.md');
+  const text = await vault.read(destination.context.citationNote!.vaultNotePath!);
+  expect(text).toContain('Personal Citation-note body');
+  expect(parseNote(text).document.toJS()['reference-comments']).toEqual(['[[Other.md]]', ...result.notes.map(note => `[[${note.path}]]`)]);
 });
 
 it('detects destination collisions and circular templates before writing notes', async () => {
@@ -72,7 +74,7 @@ it('copies only images owned by the Comment, reports missing images, and embeds 
   const entry = await exporter.renderEntry(input.comments[0]!, true);
   expect(new RichContentRenderer(entry.embeddedImages).render(entry.body)).toContain('<img src="data:image/png;base64,');
   const result = await exporter.export([input.comments[0]!]); expect(result.errors).toEqual([]);
-  expect([...vault.files.keys()].filter(path => path.endsWith('.png'))).toEqual(['References/Comments/_assets/user-12345/COMMENT1/EMBED001.png']);
+  expect([...vault.files.keys()].filter(path => path.endsWith('.png'))).toEqual(['Sources/Notes/_assets/user-12345/COMMENT1/EMBED001.png']);
   input.comments[1]!.comment.note += '<img data-attachment-key="EMBED001">';
   const missing = await exporter.export([input.comments[1]!]); expect(missing.errors[0]).toContain('unavailable');
   input.settings.missingImagePolicy = 'export';

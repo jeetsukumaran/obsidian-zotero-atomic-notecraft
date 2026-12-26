@@ -38,13 +38,13 @@ describe('Reference citation fields', () => {
   });
 
   it('migrates old citation names in saved templates without mutating the saved settings', () => {
-    const saved = { bibliographicNoteTitleTemplate: '{{ reference.citation.apa_long }}',
+    const saved = { citationNoteTitleTemplate: '{{ reference.citation.apa_long }}',
       bodyTemplate: '{{ reference.citation.apa }} {{ reference.citation.apa_short }}',
-      bibliographicNoteProperties: [{ name: 'citation', type: 'text' as const, template: '{{ reference.citation.apa_long }}' }] };
+      citationNoteProperties: [{ name: 'citation', type: 'text' as const, template: '{{ reference.citation.apa_long }}' }] };
     const before = structuredClone(saved), loaded = loadSettings(saved);
-    expect(loaded.bibliographicNoteTitleTemplate).toBe('{{ reference.citation.apaLong }}');
+    expect(loaded.citationNoteTitleTemplate).toBe('{{ reference.citation.apaLong }}');
     expect(loaded.bodyTemplate).toBe('{{ reference.citation.apaShort }} {{ reference.citation.apaShort }}');
-    expect(loaded.bibliographicNoteProperties[0]!.template).toBe('{{ reference.citation.apaLong }}');
+    expect(loaded.citationNoteProperties[0]!.template).toBe('{{ reference.citation.apaLong }}');
     expect(saved).toEqual(before);
     expect(loadSettings(loaded)).toEqual(loaded);
   });

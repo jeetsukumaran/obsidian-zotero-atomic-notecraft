@@ -31,7 +31,7 @@ import { WorkbenchSession, type WorkbenchSnapshot } from './workbench/session';
 import { projectAnnotationCatalog, projectReferenceCatalog } from './workbench/model';
 import { projectReferences, type ReferenceMode } from './workbench/reference-search';
 import { AnnotationActionDialog, confirmCreateAnnotationNote, type AnnotationAction, type ActionPresentation } from './ui/annotation-action-dialog';
-import { loadCorrespondingBibliographicNoteOptions } from './ui/corresponding-bibliographic-notes';
+import { loadCorrespondingCitationNoteOptions } from './ui/corresponding-citation-notes';
 import { reviewOperation } from './ui/review-dialog';
 import { annotationReview, annotationResults } from './ui/annotation-review';
 import { planZoteroOpen, type ZoteroOpenKind } from './workbench/zotero-open';
@@ -251,15 +251,15 @@ export default class AtomicNotecraftPlugin extends Plugin {
           `Open ${paths.length} annotation notes in Obsidian tabs. Missing notes may need to be created. Opening many tabs can slow Obsidian.`)) return;
         const missing = destinations.filter(destination => !this.app.vault.getAbstractFileByPath(destination.path));
         if (missing.length) {
-          let correspondingBibliographicNotes = loadCorrespondingBibliographicNoteOptions(this.app, settings);
+          let correspondingCitationNotes = loadCorrespondingCitationNoteOptions(this.app, settings);
           if (!this.settings.autoCreateAnnotationNote) {
             const choice = await confirmCreateAnnotationNote(this.app, [...new Set(missing.map(destination => destination.path))], missing.map(destination => destination.context!), settings);
             if (!choice) return;
-            correspondingBibliographicNotes = choice.correspondingBibliographicNotes;
+            correspondingCitationNotes = choice.correspondingCitationNotes;
             if (choice.always) { this.settings.autoCreateAnnotationNote = true; await this.saveSettings(); }
           }
           // Notes created while the prompt was open must also be opened without replacement.
-          const result = await exporter.export(missing.map(destination => destination.context!), { createOnly: true, correspondingBibliographicNotes });
+          const result = await exporter.export(missing.map(destination => destination.context!), { createOnly: true, correspondingCitationNotes });
           if (result.errors.length) throw new Error(result.errors.join('\n'));
           if (result.warnings.length) this.report('Annotation note details', result.warnings);
           if (result.cancelled) return;
@@ -329,7 +329,7 @@ export default class AtomicNotecraftPlugin extends Plugin {
           for (const error of result.errors) console.error('[Zotero Atomic Notecraft]', error);
           for (const warning of result.warnings) console.warn('[Zotero Atomic Notecraft]', warning);
           const summary = `${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged, ${result.skipped} skipped, ${result.errors.length} failed${result.cancelled ? ' (stopped)' : ''}.`
-            + (result.bibliographicNotes ? ` Bibliographic notes: ${result.bibliographicNotes.created} created, ${result.bibliographicNotes.updated} updated, ${result.bibliographicNotes.unchanged} unchanged.` : '');
+            + (result.citationNotes ? ` Citation notes: ${result.citationNotes.created} created, ${result.citationNotes.updated} updated, ${result.citationNotes.unchanged} unchanged.` : '');
           new Notice(summary, 8000);
           if (result.errors.length || result.warnings.length) this.report('Annotation note export', [summary, ...result.errors, ...result.warnings]);
         } else {

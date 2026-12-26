@@ -45,8 +45,8 @@ describe('annotation images in Liquid and notes', () => {
     const original = JSON.stringify(catalog);
     const result = await exporter.export(catalog.annotations);
     expect(result.errors).toEqual([]);
-    expect(settings.annotationsBase).toBe('References/Annotations');
-    const path = 'References/Annotations/_assets/lovelace2024-ANNOT002-image.png';
+    expect(settings.annotationsBase).toBe('Sources/Notes');
+    const path = 'Sources/Notes/_assets/lovelace2024-ANNOT002-image.png';
     expect(Buffer.from(await vault.readBinary(path))).toEqual(Buffer.from(png));
     const body = await vault.read(result.notes[1]!.path);
     expect(body.split(`![[${path}]]`)).toHaveLength(2);

@@ -45,7 +45,7 @@ export async function verifyMetadataProperties({ page, context, pluginID, vault,
       await row('Error handling').getByRole('combobox').selectOption(policy);
       expect((await saved()).propertyErrorPolicy).toBe(policy);
     }
-    for (const kind of ['Annotation notes', 'Bibliographic notes']) {
+    for (const kind of ['Annotation notes', 'Citation notes']) {
       for (const collections of [false, true]) {
         await navigate(kind, collections);
         const noun = collections ? 'collections' : 'tags';
@@ -74,7 +74,7 @@ export async function verifyMetadataProperties({ page, context, pluginID, vault,
     }
     const configured = await saved();
     expect(configured.annotationMetadataProperties).toHaveLength(2);
-    expect(configured.bibliographicNoteMetadataProperties).toHaveLength(2);
+    expect(configured.citationNoteMetadataProperties).toHaveLength(2);
     expect(configured.annotationMetadataProperties[0].properties[0]).toMatchObject({ emptyValue: 'skip', name: 'metadata-{{ tag.type }}' });
     checks.push('Both note settings have separate tag and collection link/property lists, with namespace-aware Liquid fields, inclusion/exclusion filters, blank-value choices, and no global processing overrides.');
 

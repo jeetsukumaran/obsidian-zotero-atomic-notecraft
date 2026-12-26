@@ -37,38 +37,38 @@ export function referenceContext(context: NoteLinkContext): ReferenceContext | u
   };
 }
 
-function bibliographicNoteResolution(renderer: Renderer, settings: Settings, input: NoteLinkContext, baseOverride?: string) {
+function citationNoteResolution(renderer: Renderer, settings: Settings, input: NoteLinkContext, baseOverride?: string) {
   const context = referenceContext(input);
-  if (!context) throw new Error('A bibliographic-note destination requires a parent reference.');
+  if (!context) throw new Error('A citation-note destination requires a parent reference.');
   // LiquidJS awaits own-property functions (Context.readProperty/_getFromScope).
   // Keep them inside destination rendering; exported contexts contain only resolved values.
-  const scope = (read: ReadField) => ({ ...context, bibliographicNotesBase: () => read('bibliographicNotesBase'), bibliographicNote: {
-    title: () => read('bibliographicNote.title'), vaultNotePath: () => read('bibliographicNote.vaultNotePath'),
+  const scope = (read: ReadField) => ({ ...context, citationNotesBase: () => read('citationNotesBase'), citationNote: {
+    title: () => read('citationNote.title'), vaultNotePath: () => read('citationNote.vaultNotePath'),
   } });
   const { read, values } = derivedFields({
-    'bibliographicNote.title': read => renderer.renderTextTemplate('bibliographicNoteTitle', settings, scope(read)),
-    bibliographicNotesBase: async read => resolveVaultFolder(await renderer.renderText(baseOverride?.trim() || settings.bibliographicNotesBase, scope(read))),
-    'bibliographicNote.vaultNotePath': async read => resolveVaultPath(
-      await renderer.renderTextTemplate('bibliographicNoteFilename', settings, scope(read)),
-      await read('bibliographicNotesBase'), 'md', settings.maxFilenameLength),
+    'citationNote.title': read => renderer.renderTextTemplate('citationNoteTitle', settings, scope(read)),
+    citationNotesBase: async read => resolveVaultFolder(await renderer.renderText(baseOverride?.trim() || settings.citationNotesBase, scope(read))),
+    'citationNote.vaultNotePath': async read => resolveVaultPath(
+      await renderer.renderTextTemplate('citationNoteFilename', settings, scope(read)),
+      await read('citationNotesBase'), 'md', settings.maxFilenameLength),
   });
   return {
     scope: () => scope(read),
-    context: (): ReferenceContext => ({ ...context, bibliographicNotesBase: values.get('bibliographicNotesBase'), bibliographicNote: {
-      title: values.get('bibliographicNote.title'), vaultNotePath: values.get('bibliographicNote.vaultNotePath') } }),
+    context: (): ReferenceContext => ({ ...context, citationNotesBase: values.get('citationNotesBase'), citationNote: {
+      title: values.get('citationNote.title'), vaultNotePath: values.get('citationNote.vaultNotePath') } }),
     destination: async () => {
-      const title = await read('bibliographicNote.title');
-      const base = await read('bibliographicNotesBase');
-      const path = await read('bibliographicNote.vaultNotePath');
-      return { path, title, context: { ...context, bibliographicNotesBase: base, bibliographicNote: { title, vaultNotePath: path } } };
+      const title = await read('citationNote.title');
+      const base = await read('citationNotesBase');
+      const path = await read('citationNote.vaultNotePath');
+      return { path, title, context: { ...context, citationNotesBase: base, citationNote: { title, vaultNotePath: path } } };
     },
   };
 }
 
 function annotationResolution(renderer: Renderer, settings: Settings, context: AnnotationContext, baseOverride?: string) {
-  const bibliographicNote = context.raw.reference && context.zt.referenceKey ? bibliographicNoteResolution(renderer, settings, context) : undefined;
+  const citationNote = context.raw.reference && context.zt.referenceKey ? citationNoteResolution(renderer, settings, context) : undefined;
   const scope = (read: ReadField) => ({ ...context, annotationsBase: () => read('annotationsBase'),
-    ...(bibliographicNote ? { reference: bibliographicNote.scope().reference, bibliographicNote: bibliographicNote.scope().bibliographicNote, bibliographicNotesBase: bibliographicNote.scope().bibliographicNotesBase } : {}),
+    ...(citationNote ? { reference: citationNote.scope().reference, citationNote: citationNote.scope().citationNote, citationNotesBase: citationNote.scope().citationNotesBase } : {}),
     annotation: { ...context.annotation, heading: () => read('annotation.heading'), vaultNotePath: () => read('annotation.vaultNotePath') },
     zt: { ...context.zt, blockID: () => read('zt.blockID') },
   });
@@ -87,9 +87,9 @@ function annotationResolution(renderer: Renderer, settings: Settings, context: A
   const prepare = async (): Promise<AnnotationContext> => {
     const blockID = await read('zt.blockID');
     const heading = await read('annotation.heading');
-    const resolved = bibliographicNote?.context();
+    const resolved = citationNote?.context();
     return { ...context, annotationsBase: values.get('annotationsBase'),
-      ...(resolved ? { reference: resolved.reference, bibliographicNote: resolved.bibliographicNote, bibliographicNotesBase: resolved.bibliographicNotesBase } : {}),
+      ...(resolved ? { reference: resolved.reference, citationNote: resolved.citationNote, citationNotesBase: resolved.citationNotesBase } : {}),
       annotation: { ...context.annotation, heading, vaultNotePath: values.get('annotation.vaultNotePath') }, zt: { ...context.zt, blockID } };
   };
   return {
@@ -104,8 +104,8 @@ function annotationResolution(renderer: Renderer, settings: Settings, context: A
 }
 
 function commentResolution(renderer: Renderer, settings: Settings, input: CommentContext, baseOverride?: string) {
-  const bibliographicNote = bibliographicNoteResolution(renderer, settings, input);
-  const scope = (read: ReadField) => ({ ...input, ...bibliographicNote.scope(), zt: input.zt, raw: input.raw,
+  const citationNote = citationNoteResolution(renderer, settings, input);
+  const scope = (read: ReadField) => ({ ...input, ...citationNote.scope(), zt: input.zt, raw: input.raw,
     commentsBase: () => read('commentsBase'),
     comment: { ...input.comment, title: () => read('comment.title'), vaultNotePath: () => read('comment.vaultNotePath') } });
   const { read } = derivedFields({
@@ -116,8 +116,8 @@ function commentResolution(renderer: Renderer, settings: Settings, input: Commen
   });
   return { scope: () => scope(read), destination: async () => {
     const title = await read('comment.title'), path = await read('comment.vaultNotePath'), commentsBase = await read('commentsBase');
-    const bibliography = await bibliographicNote.destination();
-    return { path, title, context: { ...input, ...bibliography.context, commentsBase,
+    const citationNoteDestination = await citationNote.destination();
+    return { path, title, context: { ...input, ...citationNoteDestination.context, commentsBase,
       zt: input.zt, raw: input.raw, comment: { ...input.comment, title, vaultNotePath: path } } };
   } };
 }
@@ -126,8 +126,8 @@ export function commentDestination(renderer: Renderer, settings: Settings, conte
   return commentResolution(renderer, settings, context, baseOverride).destination();
 }
 
-export function bibliographicNoteDestination(renderer: Renderer, settings: Settings, input: NoteLinkContext, baseOverride?: string) {
-  return bibliographicNoteResolution(renderer, settings, input, baseOverride).destination();
+export function citationNoteDestination(renderer: Renderer, settings: Settings, input: NoteLinkContext, baseOverride?: string) {
+  return citationNoteResolution(renderer, settings, input, baseOverride).destination();
 }
 
 export function annotationDestination(renderer: Renderer, settings: Settings, input: AnnotationContext, baseOverride?: string) {
@@ -151,13 +151,13 @@ export function noteTemplateScope(renderer: Renderer, settings: Settings, input:
     }
     // Aggregate exports supply their own asset base without changing atomic-note destinations.
     if (input.annotationsBase !== undefined) Object.assign(scope, { annotationsBase: input.annotationsBase });
-    if (input.bibliographicNote?.vaultNotePath !== undefined) {
-      Object.assign(scope, { bibliographicNote: { ...input.bibliographicNote, title: input.bibliographicNote.title ?? scope.bibliographicNote?.title }, bibliographicNotesBase: input.bibliographicNotesBase });
+    if (input.citationNote?.vaultNotePath !== undefined) {
+      Object.assign(scope, { citationNote: { ...input.citationNote, title: input.citationNote.title ?? scope.citationNote?.title }, citationNotesBase: input.citationNotesBase });
     }
-    if (input.bibliographicNotesBase !== undefined) Object.assign(scope, { bibliographicNotesBase: input.bibliographicNotesBase });
+    if (input.citationNotesBase !== undefined) Object.assign(scope, { citationNotesBase: input.citationNotesBase });
     return scope;
   }
-  if (input.bibliographicNote?.vaultNotePath !== undefined) return input;
-  const scope = bibliographicNoteResolution(renderer, settings, input).scope();
-  return { ...input, reference: scope.reference, bibliographicNote: scope.bibliographicNote, bibliographicNotesBase: scope.bibliographicNotesBase };
+  if (input.citationNote?.vaultNotePath !== undefined) return input;
+  const scope = citationNoteResolution(renderer, settings, input).scope();
+  return { ...input, reference: scope.reference, citationNote: scope.citationNote, citationNotesBase: scope.citationNotesBase };
 }

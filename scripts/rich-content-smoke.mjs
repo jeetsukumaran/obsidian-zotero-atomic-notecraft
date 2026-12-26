@@ -180,7 +180,7 @@ export async function verifyRichContent({ page, pluginID, artifacts, checks, rec
   await writeFile(join(artifacts, 'original-source.txt'), source);
   const parent = records.find(record => record.key === 'PARENT01');
   parent.data.abstractNote = '**Abstract** with $a=1$';
-  parent.data.note = '<div><p><em>Bibliographic note</em> with \\(n=2\\).</p></div>';
+  parent.data.note = '<div><p><em>Citation note</em> with \\(n=2\\).</p></div>';
   await configure({ referenceWorkbenchColumns: [
     { name: 'Key', template: '{{ reference.citationKey }}', widthPreference: 'short' },
     { name: 'Abstract', template: '{{ reference.abstractNote }}', widthPreference: 'long' },
@@ -192,7 +192,7 @@ export async function verifyRichContent({ page, pluginID, artifacts, checks, rec
   await expect(references.locator('.zan-workbench-status')).toContainText('2 filtered');
   const reference = references.locator('.tabulator-row').filter({ hasText: 'lovelace2024' });
   await expect(reference.locator('[tabulator-field=c1] strong')).toHaveText('Abstract');
-  await expect(reference.locator('[tabulator-field=c2] em')).toHaveText('Bibliographic note');
+  await expect(reference.locator('[tabulator-field=c2] em')).toHaveText('Citation note');
   await expect(reference.locator('[tabulator-field=c2] .katex')).toHaveCount(1);
   await expect(reference.locator('[tabulator-field=c3] strong')).toHaveText('First');
   await expect(reference.locator('[tabulator-field=c3] .katex')).toHaveCount(1);

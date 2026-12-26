@@ -1,4 +1,4 @@
-import { bibliographicNoteTargets } from '../bibliographic-notes';
+import { citationNoteTargets } from '../citation-notes';
 import { referenceActionsMenu } from './reference-workbench';
 import { contextID } from '../workbench/items';
 import { isItemContext, itemActionsMenu } from './item-workbench';
@@ -70,7 +70,7 @@ export class EmbeddedWorkbench {
       };
       const open = () => { if (available()) void owner.openWorkbench({ pool: targets.map(contextID) }, 'tab', kind); };
       if (kind === 'references') {
-        referenceActionsMenu(menu, owner, bibliographicNoteTargets(targets).references, snapshot, TARGETS[target], available, value => flag(targets.map(contextID), value), open, true);
+        referenceActionsMenu(menu, owner, citationNoteTargets(targets).references, snapshot, TARGETS[target], available, value => flag(targets.map(contextID), value), open, true);
       } else if (kind === 'annotations') {
         annotationActionsMenu(menu, owner, targets.filter((context): context is AnnotationContext => 'annotation' in context), snapshot, TARGETS[target], available,
           value => flag(targets.map(contextID), value), { targetLabel: `${TARGETS[target].toLowerCase()} rows`, table }, open, true);
@@ -166,7 +166,7 @@ export class EmbeddedWorkbench {
         doubleClickSelection = undefined;
         const targets = select(String(row.getIndex()));
         if (!targets.length) return;
-        if (kind === 'references') void owner.referenceOperations.openBibliographicNotes(bibliographicNoteTargets(targets).references);
+        if (kind === 'references') void owner.referenceOperations.openCitationNotes(citationNoteTargets(targets).references);
         else if (kind === 'annotations') void owner.openAnnotationNotes(targets.filter((context): context is AnnotationContext => 'annotation' in context), snapshot);
         else if (kind === 'comments') void owner.itemOperations.openComments(targets.filter((context): context is import('../types').CommentContext => 'comment' in context), snapshot);
         else void owner.itemOperations.openItems(targets.filter(isItemContext), snapshot);

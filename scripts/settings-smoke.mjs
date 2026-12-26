@@ -30,7 +30,7 @@ export async function verifySettings({ page, context, pluginID, vault, artifacts
   };
   const navigate = async (name, parent = 'Annotation notes') => {
     await home();
-    if (['Properties', 'Tag metadata', 'Collections metadata', 'Images and attachments', 'Backlinks from bibliographic notes'].includes(name)) await row(parent).click();
+    if (['Properties', 'Tag metadata', 'Collections metadata', 'Images and attachments', 'Backlinks from citation notes'].includes(name)) await row(parent).click();
     await row(name).click();
     await settingsPage.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
   };
@@ -43,19 +43,20 @@ export async function verifySettings({ page, context, pluginID, vault, artifacts
   try {
     await expect(root.locator('textarea')).toHaveCount(0);
     await expect(root.locator('h1, h2, h3, h4')).toHaveCount(0);
-    const homeRows = ['Connection', 'Test connection', 'Template variables', 'Global filters', 'Error handling', 'References workbench', 'Child notes workbench', 'Attachments workbench', 'Annotations workbench', 'Tags workbench', 'Bibliographic notes', 'Comment notes', 'Annotation notes'];
+    const homeRows = ['Connection', 'Test connection', 'Template variables', 'Global filters', 'Error handling', 'References workbench', 'Child notes workbench', 'Attachments workbench', 'Annotations workbench', 'Tags workbench', 'Citation notes', 'Comment notes', 'Annotation notes', 'Compilation base folder'];
     let previousY = -Infinity;
     for (const name of homeRows) {
       await expect(row(name)).toBeVisible();
       const y = await row(name).evaluate(element => element.getBoundingClientRect().top);
       expect(y).toBeGreaterThan(previousY); previousY = y;
     }
+    await expect(row('Compilation base folder').getByRole('textbox')).toHaveValue('Sources/Compilations');
     for (const name of ['Policies', 'Workbenches', 'Notes']) await expect(root.getByText(name, { exact: true })).toBeVisible();
     await expect(root.getByText('General', { exact: true })).toHaveCount(0);
-    for (const [name, item] of [['Bibliographic notes', 'references'], ['Comment notes', 'child notes'], ['Annotation notes', 'annotations']]) {
+    for (const [name, item] of [['Citation notes', 'references'], ['Comment notes', 'child notes'], ['Annotation notes', 'annotations']]) {
       await expect(row(name).locator('.setting-item-description')).toHaveText(`Configure Obsidian notes generated from Zotero ${item}`);
     }
-    for (const name of ['Properties', 'Tag metadata', 'Collections metadata', 'Images and attachments', 'Backlinks from bibliographic notes']) await expect(row(name)).toHaveCount(0);
+    for (const name of ['Properties', 'Tag metadata', 'Collections metadata', 'Images and attachments', 'Backlinks from citation notes']) await expect(row(name)).toHaveCount(0);
     await settingsPage.setViewportSize({ width: 1300, height: 1400 });
     await settingsPage.screenshot({ path: join(artifacts, 'settings-home.png') });
     await settingsPage.setViewportSize({ width: 1300, height: 1000 });
@@ -172,7 +173,7 @@ export async function verifySettings({ page, context, pluginID, vault, artifacts
     await navigate('Annotation notes');
     await expect(row('Annotation note filename template')).toBeVisible();
     await expect(settingsPage.getByText('Annotation note content', { exact: true })).toBeVisible();
-    for (const name of ['Properties', 'Tag metadata', 'Collections metadata', 'Images and attachments', 'Backlinks from bibliographic notes']) await expect(row(name)).toBeVisible();
+    for (const name of ['Properties', 'Tag metadata', 'Collections metadata', 'Images and attachments', 'Backlinks from citation notes']) await expect(row(name)).toBeVisible();
     await settingsPage.screenshot({ path: join(artifacts, 'settings-annotation-notes.png') });
     await home();
     const helpWindow = context.waitForEvent('page');
@@ -262,7 +263,7 @@ export async function verifySettings({ page, context, pluginID, vault, artifacts
     await expect.poll(async () => (await saved()).maxFilenameLength).toBeNull();
     checks.push('Template editors preserve both source forms, reject missing file paths, discard Escape/Cancel drafts, and restore defaults only on Save; optional filename limits still support blank.');
 
-    await navigate('Backlinks from bibliographic notes');
+    await navigate('Backlinks from citation notes');
     const backlinkSetting = row('Default backlink property');
     await settingsPage.screenshot({ path: join(artifacts, 'settings-reference-backlinks.png') });
     const editBacklink = () => backlinkSetting.getByLabel('Edit default backlink property', { exact: true }).click();
@@ -275,73 +276,73 @@ export async function verifySettings({ page, context, pluginID, vault, artifacts
     const backlinkTemplate = 'reference-annotations{% if tag.name contains "|" %}-{{ tag.name | split: "|" | last | strip }}{% endif %}';
     await editor.getByLabel('Template text').fill(backlinkTemplate);
     await saveEditor();
-    expect((await saved()).correspondingBibliographicNoteBacklinkProperty).toBe(backlinkTemplate);
+    expect((await saved()).correspondingCitationNoteBacklinkProperty).toBe(backlinkTemplate);
     await editBacklink();
     await expect(editor.getByLabel('Template text')).toHaveValue(backlinkTemplate);
     await editor.getByRole('button', { name: 'Restore defaults' }).click();
     await expect(editor.getByLabel('Template text')).toHaveValue('reference-annotations');
     await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-    expect((await saved()).correspondingBibliographicNoteBacklinkProperty).toBe(backlinkTemplate);
+    expect((await saved()).correspondingCitationNoteBacklinkProperty).toBe(backlinkTemplate);
     await editBacklink();
     await editor.getByRole('button', { name: 'Restore defaults' }).click();
     await settingsPage.setViewportSize({ width: 780, height: 720 });
     expect(await editor.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await settingsPage.screenshot({ path: join(artifacts, 'settings-reference-backlink-template.png') });
     await saveEditor();
-    expect((await saved()).correspondingBibliographicNoteBacklinkProperty).toBe('reference-annotations');
+    expect((await saved()).correspondingCitationNoteBacklinkProperty).toBe('reference-annotations');
     await settingsPage.setViewportSize({ width: 1300, height: 1000 });
-    checks.push('The default bibliographic-note backlink property editor persists Liquid verbatim, rejects reserved/conflicting literal names, and supports Cancel and Restore defaults.');
+    checks.push('The default citation-note backlink property editor persists Liquid verbatim, rejects reserved/conflicting literal names, and supports Cancel and Restore defaults.');
 
     const originalReferences = await current();
-    await navigate('Bibliographic notes');
-    await expect(row('Base directory').getByRole('textbox')).toHaveValue('References/Bibliographic notes');
+    await navigate('Citation notes');
+    await expect(row('Base directory').getByRole('textbox')).toHaveValue('Sources/Notes');
     for (const name of ['Note filename template', 'Note title', 'Note body', 'Properties', 'Tag metadata', 'Collections metadata']) await expect(row(name)).toBeVisible();
     await row('Base directory').getByRole('textbox').fill('References test');
-    await expect.poll(async () => (await saved()).bibliographicNotesBase).toBe('References test');
+    await expect.poll(async () => (await saved()).citationNotesBase).toBe('References test');
     expect((await saved()).annotationsBase).toBe(originalReferences.annotationsBase);
-    await row('Base directory').getByRole('textbox').fill(originalReferences.bibliographicNotesBase);
+    await row('Base directory').getByRole('textbox').fill(originalReferences.citationNotesBase);
     await row('Note title').getByLabel('Edit note title', { exact: true }).click();
     await expect(editor.getByLabel('Template text')).toHaveValue('{{ reference.citation.apaLong | default: reference.title | default: reference.key }}');
     await editor.getByLabel('Template text').fill('{{ reference.title }}');
     await saveEditor();
-    expect((await saved()).bibliographicNoteTitleTemplate).toBe('{{ reference.title }}');
+    expect((await saved()).citationNoteTitleTemplate).toBe('{{ reference.title }}');
     expect((await saved()).headingTemplate).toBe(originalReferences.headingTemplate);
     await row('Note title').getByLabel('Edit note title', { exact: true }).click();
     await editor.getByRole('button', { name: 'Restore defaults' }).click(); await saveEditor();
     await row('Note body').getByLabel('Edit note body', { exact: true }).click();
     await expect(editor.getByLabel('Template text')).toHaveValue('');
     await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await settingsPage.screenshot({ path: join(artifacts, 'settings-bibliographic-notes.png') });
-    await navigate('Properties', 'Bibliographic notes');
-    await expect(settingsPage.getByRole('table', { name: 'Bibliographic note properties' })).toBeVisible();
+    await settingsPage.screenshot({ path: join(artifacts, 'settings-citation-notes.png') });
+    await navigate('Properties', 'Citation notes');
+    await expect(settingsPage.getByRole('table', { name: 'Citation note properties' })).toBeVisible();
     expect(await listRows('zan-settings-properties').locator('td:first-child').allTextContents()).toEqual(['citation-key', 'authors', 'title', 'year', 'abstract', 'citation', 'keywords']);
     await edit('zan-settings-properties', 2, 'property');
-    await editor.getByLabel('Value', { exact: true }).fill('{{ bibliographicNote.title }}'); await saveEditor();
-    await expect(settingsPage.getByRole('table', { name: 'Bibliographic note properties' })).toHaveCount(1);
+    await editor.getByLabel('Value', { exact: true }).fill('{{ citationNote.title }}'); await saveEditor();
+    await expect(settingsPage.getByRole('table', { name: 'Citation note properties' })).toHaveCount(1);
     await expect(listRows('zan-settings-properties')).toHaveCount(7);
-    expect((await saved()).bibliographicNoteProperties[2].template).toBe('{{ bibliographicNote.title }}');
+    expect((await saved()).citationNoteProperties[2].template).toBe('{{ citationNote.title }}');
     expect((await saved()).properties).toEqual(originalReferences.properties);
     await edit('zan-settings-properties', 2, 'property');
     await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
     await settingsPage.getByRole('button', { name: 'Restore defaults', exact: true }).click();
-    await expect.poll(async () => (await saved()).bibliographicNoteProperties).toEqual(originalReferences.bibliographicNoteProperties);
+    await expect.poll(async () => (await saved()).citationNoteProperties).toEqual(originalReferences.citationNoteProperties);
     await settingsPage.screenshot({ path: join(artifacts, 'settings-reference-properties.png') });
     await settingsPage.setViewportSize({ width: 780, height: 720 });
     expect(await settingsPage.locator('.zan-property-table-setting').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await settingsPage.screenshot({ path: join(artifacts, 'settings-reference-properties-narrow.png') });
     await settingsPage.setViewportSize({ width: 1300, height: 1000 });
-    await navigate('Tag metadata', 'Bibliographic notes');
+    await navigate('Tag metadata', 'Citation notes');
     await add('zan-settings-note-links', 'profile');
     const referenceProfile = settingsPage.locator('.zan-note-link-dialog:visible');
     expect(await referenceProfile.getByLabel('Tag source').locator('option').allTextContents()).toEqual(['Reference tags']);
-    await expect(referenceProfile.getByLabel('Backlink property name')).toHaveValue('reference-bibliographic-notes');
+    await expect(referenceProfile.getByLabel('Backlink property name')).toHaveValue('reference-citation-notes');
     await referenceProfile.getByLabel('Link target property name').fill('topics');
     await referenceProfile.getByRole('button', { name: 'Save profile' }).click();
-    expect((await saved()).bibliographicNoteLinks[0].source).toBe('reference-tags');
+    expect((await saved()).citationNoteLinks[0].source).toBe('reference-tags');
     expect((await saved()).annotationNoteLinks).toEqual(originalReferences.annotationNoteLinks);
     await settingsPage.getByRole('button', { name: 'Restore defaults', exact: true }).click();
-    await expect.poll(async () => (await saved()).bibliographicNoteLinks).toEqual([]);
-    checks.push('Bibliographic-note settings persist independently, restore their own defaults, expose a seven-row properties table, and restrict link profiles to reference tags and collections.');
+    await expect.poll(async () => (await saved()).citationNoteLinks).toEqual([]);
+    checks.push('Citation-note settings persist independently, restore their own defaults, expose a seven-row properties table, and restrict link profiles to reference tags and collections.');
 
     await navigate('Properties');
     const properties = 'zan-settings-properties';

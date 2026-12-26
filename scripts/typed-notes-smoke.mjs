@@ -232,11 +232,11 @@ export async function verifyTypedNotes({ page, context, pluginID, vault, artifac
       const plugin = window.app.plugins.plugins[id], snapshot = plugin.session.snapshot;
       const annotation = structuredClone(snapshot.catalog.annotations.find(context => context.annotation.tags.list.includes('theory')));
       if (tags) { annotation.annotation.tags.raw = tags.map(tag => ({ tag, type: 0 })); annotation.reference.tags.raw = tags.map(tag => ({ tag, type: 0 })); }
-      if (action === 'bibliographic-notes') plugin.referenceOperations.generate([annotation], 'Selected');
+      if (action === 'citation-notes') plugin.referenceOperations.generate([annotation], 'Selected');
       else plugin.annotationAction(action, [annotation], snapshot, { targetLabel: 'Selected', table: { availableFields: [], displayedFields: [], rows: [{}] } });
     }, { id: pluginID, tags, action });
     const generation = await locate('.zan-modal:visible');
-    if (corresponding) await generation.getByLabel('Create or update corresponding bibliographic notes', { exact: true }).click();
+    if (corresponding) await generation.getByLabel('Create or update corresponding citation notes', { exact: true }).click();
     await generation.getByRole('button', { name: 'Generate', exact: true }).click();
     if (unmatched) {
       const prompt = await locate('.zan-unmatched-tag-dialog:visible');
@@ -335,21 +335,21 @@ export async function verifyTypedNotes({ page, context, pluginID, vault, artifac
     annotationProfile.linkedNote.typeSource = 'file';
     annotationProfile.linkedNote.typeMappingPath = 'Rules/Subject tags.md';
     annotationProfile.linkedNote.backlinkProperty = 'reference-annotations';
-    plugin.settings.bibliographicNoteLinks = [structuredClone(annotationProfile)];
-    plugin.settings.bibliographicNoteLinks[0].source = 'reference-tags';
-    plugin.settings.bibliographicNoteLinks[0].linkedNote.backlinkProperty = 'reference-bibliographic-notes';
-    plugin.settings.bibliographicNotesBase = 'References';
-    plugin.settings.bibliographicNoteFilenameTemplate = '{{ reference.key }}';
+    plugin.settings.citationNoteLinks = [structuredClone(annotationProfile)];
+    plugin.settings.citationNoteLinks[0].source = 'reference-tags';
+    plugin.settings.citationNoteLinks[0].linkedNote.backlinkProperty = 'reference-citation-notes';
+    plugin.settings.citationNotesBase = 'References';
+    plugin.settings.citationNoteFilenameTemplate = '{{ reference.key }}';
     plugin.settings.filenameTemplate = 'Subject-{{ annotation.key }}';
     await plugin.saveSettings();
   }, pluginID);
   const createsBefore = await page.evaluate(() => window.nativeCreationCalls);
-  await generate(undefined, ['Subject > Information theory'], 'bibliographic-notes');
+  await generate(undefined, ['Subject > Information theory'], 'citation-notes');
   expect((await fm('References/PARENT01.md')).topics).toEqual(['[[Classifiers/Subject/Information theory]]']);
   await generate(undefined, ['Subject > Information theory'], 'annotation-notes', true);
   expect((await fm('Annotations/Subject-ANNOT001.md')).topics).toEqual(['[[Classifiers/Subject/Information theory]]']);
   expect(await fm('Classifiers/Subject/Information theory.md')).toMatchObject({
-    'reference-annotations': ['[[Annotations/Subject-ANNOT001.md]]'], 'reference-bibliographic-notes': ['[[References/PARENT01.md]]'],
+    'reference-annotations': ['[[Annotations/Subject-ANNOT001.md]]'], 'reference-citation-notes': ['[[References/PARENT01.md]]'],
   });
   expect(await page.evaluate(() => window.nativeCreationCalls)).toBe(createsBefore);
   expect(await page.evaluate(() => window.app.vault.getAbstractFileByPath('Subject - Information theory.md'))).toBeNull();
@@ -369,7 +369,7 @@ export async function verifyTypedNotes({ page, context, pluginID, vault, artifac
   expect(await page.evaluate(() => window.nativeCreationCalls)).toBe(createsBefore);
   checks.push('Clipboard generation uses the native destination for a missing classifier without creating files; the test intercepts the clipboard write.');
   await page.screenshot({ path: join(artifacts, 'typed-note-destination-reuse.png') });
-  checks.push('Subject > Information theory reuses the existing classifier in standalone reference and combined annotation/bibliographic-note generation, without a prompt or duplicate, and appends both backlinks.');
+  checks.push('Subject > Information theory reuses the existing classifier in standalone reference and combined annotation/citation-note generation, without a prompt or duplicate, and appends both backlinks.');
   checks.push('All three type sources create Classifiers/Subject/<title>.md through the real TNW command without a conflict prompt, including Information theory. Saved title fields, schema defaults, outgoing links, and evidence backlinks agree.');
   checks.push('Regex mappings validate syntax and target types, work inline and from a vault file, prompt for unmatched tags, and apply skip or assign to all remaining unmatched tags. Property rows reorder and persist.');
   expect(await page.evaluate(() => window.nativeCreationCalls)).toBeGreaterThan(0);

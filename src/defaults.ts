@@ -9,7 +9,7 @@ import { REFERENCE_MODES, SEARCH_ENGINES, SEARCH_SYNTAX, referenceSearchEngine }
 import { DEFAULT_WORKBENCH_SORT, normalizeWorkbenchSort } from './workbench/sorting';
 import { tagViewExpression } from './workbench/tag-expression';
 
-export const DEFAULT_CORRESPONDING_BIBLIOGRAPHIC_NOTE_BACKLINK_PROPERTY = 'reference-annotations';
+export const DEFAULT_CORRESPONDING_CITATION_NOTE_BACKLINK_PROPERTY = 'reference-annotations';
 
 export const DEFAULT_HEADING = `{%- assign title = annotation.highlight | strip_html | single_line -%}
 {%- if title == blank -%}{%- assign title = annotation.comment | strip_html | single_line -%}{%- endif -%}
@@ -18,7 +18,7 @@ export const DEFAULT_HEADING = `{%- assign title = annotation.highlight | strip_
 {%- if page != blank -%}Page {{ page }} · {% endif -%}Annotation {{ annotation.annotationSortIndex }}
 {%- endif -%}`;
 
-const FILENAME_KEY = '{% assign filenameKey = reference.citationKey | default: reference.creators.raw.first.lastName | default: reference.creators.raw.first.name | default: reference.key | default: attachment.key %}';
+const SOURCE_KEY = '{% assign sourceKey = reference.citationKey | default: reference.key %}';
 
 export const DEFAULT_BODY = `> [!annotation] @{{ reference.citationKey }}: {{ annotation.annotationPageLabel }}
 > {% if zt.referenceURI != blank %}[Reference]({{ zt.referenceURI }}) · {% endif %}[Attachment]({{ zt.attachmentURI }}) · [Annotation]({{ zt.annotationURI }})
@@ -49,9 +49,9 @@ export function defaultSettings(): Settings {
     ],
     propertyErrorPolicy: 'skip-log',
     commentMetadataProperties: [],
-    commentsBase: 'References/Comments',
+    commentsBase: 'Sources/Notes',
     commentFilenameSource: 'inline',
-    commentFilenameTemplate: '{{ zt.libraryIdentity }}/{{ comment.key }}',
+    commentFilenameTemplate: SOURCE_KEY + '{{ sourceKey | sanitizeFilepath }}/{{ sourceKey | sanitizeFilepath }}--{{ comment.dateAdded | date: "%Y%m%d%H%M%S" }}{% assign title = comment.title | strip %}{% if title != blank %}__{{ title | sanitizeFilepath }}{% endif %}',
     commentFilenameTemplatePath: '',
     commentTitleSource: 'inline',
     commentTitleTemplate: '{{ comment.note | strip_html | single_line | clip: 120 }}',
@@ -65,7 +65,7 @@ export function defaultSettings(): Settings {
       { name: 'comment-key', template: '{{ comment.key }}', type: 'text' },
       { name: 'date-added', template: '{{ comment.dateAdded }}', type: 'datetime' },
       { name: 'date-modified', template: '{{ comment.dateModified }}', type: 'datetime' },
-      { name: 'reference-bibliographic-note', template: '[[{{ bibliographicNote.vaultNotePath }}]]', type: 'text' },
+      { name: 'reference-citation-note', template: '[[{{ citationNote.vaultNotePath }}]]', type: 'text' },
       { name: 'keywords', template: '{{ comment.tagsCombined.list }}', type: 'list' },
     ],
     commentNoteLinks: [],
@@ -74,11 +74,11 @@ export function defaultSettings(): Settings {
     autoCreateCommentNote: false,
     tagEditorHideAssigned: false, attachmentRenameFile: true,
     annotationMetadataProperties: [],
-    bibliographicNoteMetadataProperties: [],
+    citationNoteMetadataProperties: [],
     renderMarkdown: true,
     maximumDefaultSidebarWidth: 320,
     autoCreateAnnotationNote: false,
-    autoCreateBibliographicNote: false,
+    autoCreateCitationNote: false,
     referenceWorkbenchDefaultSortField: DEFAULT_WORKBENCH_SORT.field,
     referenceWorkbenchDefaultSortDirection: DEFAULT_WORKBENCH_SORT.direction,
     referenceWorkbenchColumnsVersion: 3,
@@ -161,18 +161,19 @@ export function defaultSettings(): Settings {
     betterBibtex: false,
     betterBibtexLibraryID: '',
     zoteroDataDirectory: '',
-    annotationsBase: 'References/Annotations',
-    bibliographicNotesBase: 'References/Bibliographic notes',
-    bibliographicNoteFilenameSource: 'inline',
-    bibliographicNoteFilenameTemplate: '{% assign initial = reference.citationKey | default: reference.authors.raw.first.lastName | default: reference.authors.raw.first.name | default: reference.creators.raw.first.lastName | default: reference.creators.raw.first.name | default: reference.key %}{{ initial | slice: 0, 1 | upcase | sanitizeFilepath }}/{% assign filename = reference.citationKey | default: reference.key | sanitizeFilepath %}{% assign prefix = filename | slice: 0, 1 %}{% unless prefix == "@" %}@{% endunless %}{{ filename }}',
-    bibliographicNoteFilenameTemplatePath: '',
-    bibliographicNoteTitleSource: 'inline',
-    bibliographicNoteTitleTemplate: '{{ reference.citation.apaLong | default: reference.title | default: reference.key }}',
-    bibliographicNoteTitleTemplatePath: '',
-    bibliographicNoteBodySource: 'inline',
-    bibliographicNoteBodyTemplate: '',
-    bibliographicNoteBodyTemplatePath: '',
-    bibliographicNoteProperties: [
+    annotationsBase: 'Sources/Notes',
+    compilationsBase: 'Sources/Compilations',
+    citationNotesBase: 'Sources/Notes',
+    citationNoteFilenameSource: 'inline',
+    citationNoteFilenameTemplate: SOURCE_KEY + '{{ sourceKey | sanitizeFilepath }}/@{{ sourceKey | sanitizeFilepath }}',
+    citationNoteFilenameTemplatePath: '',
+    citationNoteTitleSource: 'inline',
+    citationNoteTitleTemplate: '{{ reference.citation.apaLong | default: reference.title | default: reference.key }}',
+    citationNoteTitleTemplatePath: '',
+    citationNoteBodySource: 'inline',
+    citationNoteBodyTemplate: '',
+    citationNoteBodyTemplatePath: '',
+    citationNoteProperties: [
       { name: 'citation-key', template: '{{ reference.citationKey }}', type: 'text' },
       { name: 'authors', template: '{{ reference.authors.list | default: reference.creators.list }}', type: 'list' },
       { name: 'title', template: '{{ reference.title }}', type: 'text' },
@@ -181,12 +182,12 @@ export function defaultSettings(): Settings {
       { name: 'citation', template: '{{ reference.citation.apaLong }}', type: 'text' },
       { name: 'keywords', template: '{{ reference.tags.list }}', type: 'list', emptyValue: 'keep' },
     ],
-    bibliographicNoteLinks: [],
-    bibliographicNotePreserveUnmanagedFields: false,
-    correspondingBibliographicNoteBacklinkProperty: DEFAULT_CORRESPONDING_BIBLIOGRAPHIC_NOTE_BACKLINK_PROPERTY,
+    citationNoteLinks: [],
+    citationNotePreserveUnmanagedFields: false,
+    correspondingCitationNoteBacklinkProperty: DEFAULT_CORRESPONDING_CITATION_NOTE_BACKLINK_PROPERTY,
     blockIDTemplate: 'zotero-{{ zt.library.id }}-{{ annotation.key }}',
     filenameSource: 'inline',
-    filenameTemplate: FILENAME_KEY + '{% assign directoryKey = reference.citationKey | default: reference.key | default: attachment.key %}{{ directoryKey | slice: 0, 1 | upcase | sanitizeFilepath }}/{{ directoryKey | sanitizeFilepath }}/{{ filenameKey | sanitizeFilepath }}--{{ annotation.annotationSortIndex }}--{{ annotation.heading | sanitizeFilepath }}',
+    filenameTemplate: SOURCE_KEY + '{{ sourceKey | sanitizeFilepath }}/{{ sourceKey | sanitizeFilepath }}__{{ zt.attachmentKey | sanitizeFilepath }}__{{ annotation.annotationSortIndex }}__{{ annotation.heading | sanitizeFilepath }}',
     filenameTemplatePath: '',
     maxFilenameLength: null,
     headingSource: 'inline',
@@ -196,7 +197,7 @@ export function defaultSettings(): Settings {
     missingImagePolicy: 'abort',
     importAttachment: false,
     assetPathSource: 'inline',
-    assetPathTemplate: FILENAME_KEY + '/{{ annotationsBase }}/_assets/{{ filenameKey | sanitizeFilepath }}-{{ annotation.key }}-{{ asset.key }}',
+    assetPathTemplate: SOURCE_KEY + '/{{ annotationsBase }}/_assets/{{ sourceKey | sanitizeFilepath }}-{{ annotation.key }}-{{ asset.key }}',
     assetPathTemplatePath: '',
     properties: [
       { name: 'content-type', template: 'Reference--Annotation', type: 'text' },
@@ -207,7 +208,7 @@ export function defaultSettings(): Settings {
       { name: 'reference-authors', template: '{{ reference.authors.list | default: reference.creators.list }}', type: 'list' },
       { name: 'reference-year', template: '{{ reference.date.year }}', type: 'number' },
       { name: 'reference-title', template: '{{ reference.title }}', type: 'text' },
-      { name: 'reference-bibliographic-note', template: '[[{{bibliographicNote.vaultNotePath}}]]', type: 'text' },
+      { name: 'reference-citation-note', template: '[[{{citationNote.vaultNotePath}}]]', type: 'text' },
       { name: 'title', template: '{{ annotation.heading }}', type: 'text' },
       { name: 'annotation-key', template: '{{ annotation.key }}', type: 'text' },
       { name: 'annotation-color', template: '{{ annotation.annotationColor }}', type: 'text' },
@@ -246,7 +247,7 @@ export function loadSettings(saved: Partial<Settings> | null): Settings {
   settings.commentProperties = structuredClone(settings.commentProperties);
   settings.commentNoteLinks = settings.commentNoteLinks.map(loadNoteLinkMapping);
   settings.annotationMetadataProperties = settings.annotationMetadataProperties.map(loadMetadataPropertyProfile);
-  settings.bibliographicNoteMetadataProperties = settings.bibliographicNoteMetadataProperties.map(loadMetadataPropertyProfile);
+  settings.citationNoteMetadataProperties = settings.citationNoteMetadataProperties.map(loadMetadataPropertyProfile);
   settings.renderMarkdown = settings.renderMarkdown !== false;
   if (!Number.isInteger(settings.maximumDefaultSidebarWidth) || settings.maximumDefaultSidebarWidth < 180 || settings.maximumDefaultSidebarWidth > 600) settings.maximumDefaultSidebarWidth = defaults.maximumDefaultSidebarWidth;
   if (!Object.hasOwn(workbenchSearchTargets('annotations'), settings.annotationWorkbenchSearchTarget)) settings.annotationWorkbenchSearchTarget = defaults.annotationWorkbenchSearchTarget;
@@ -256,8 +257,8 @@ export function loadSettings(saved: Partial<Settings> | null): Settings {
   if (!Number.isSafeInteger(settings.bulkOpenWarningThreshold) || settings.bulkOpenWarningThreshold < 0) settings.bulkOpenWarningThreshold = defaults.bulkOpenWarningThreshold;
   settings.annotationNoteLinks = settings.annotationNoteLinks.map(loadNoteLinkMapping);
   settings.properties = structuredClone(settings.properties);
-  settings.bibliographicNoteProperties = structuredClone(settings.bibliographicNoteProperties);
-  settings.bibliographicNoteLinks = settings.bibliographicNoteLinks.map(loadNoteLinkMapping);
+  settings.citationNoteProperties = structuredClone(settings.citationNoteProperties);
+  settings.citationNoteLinks = settings.citationNoteLinks.map(loadNoteLinkMapping);
   // Rename the built-in column, retaining its presentation and custom columns.
   settings.annotationWorkbenchColumns = settings.annotationWorkbenchColumns.map(field =>
     field.name === 'Tags' && field.template === '{{ annotation.tagsCombined.string }}' ? { ...field, name: 'Keywords' } : field);

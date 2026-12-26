@@ -3,7 +3,7 @@ import { NOTE_LINK_SOURCES } from '../../note-links';
 import { selectField, textField, toggleField } from './editor';
 
 /** Tags and collections have separate editors, sharing selection and processing controls. */
-export function metadataSelectionFields(container: HTMLElement, draft: MetadataSelection, kind: 'annotation' | 'bibliographic' | 'comment',
+export function metadataSelectionFields(container: HTMLElement, draft: MetadataSelection, kind: 'annotation' | 'citation' | 'comment',
   validate: () => void): void {
   const collections = draft.source === 'reference-collections';
   if (!collections) {

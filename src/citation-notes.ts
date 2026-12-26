@@ -10,7 +10,7 @@ import { Templates } from './templates';
 import { LinkedNoteCreationCancelled, type TypedNoteIntegration } from './typed-note-workflows';
 import { errorMessage, type Json, type NoteLinkContext, type ReferenceContext, type Settings, type VaultStore } from './types';
 
-export interface CorrespondingBibliographicNoteOptions {
+export interface CorrespondingCitationNoteOptions {
   enabled: boolean;
   setAnnotationProperty: boolean;
   annotationProperty: string;
@@ -18,23 +18,23 @@ export interface CorrespondingBibliographicNoteOptions {
   backlinkProperty: string;
 }
 
-export function defaultCorrespondingBibliographicNotes(settings: Settings): CorrespondingBibliographicNoteOptions {
-  return { enabled: false, setAnnotationProperty: true, annotationProperty: 'reference-bibliographic-note', addBacklinks: true,
-    backlinkProperty: settings.correspondingBibliographicNoteBacklinkProperty };
+export function defaultCorrespondingCitationNotes(settings: Settings): CorrespondingCitationNoteOptions {
+  return { enabled: false, setAnnotationProperty: true, annotationProperty: 'reference-citation-note', addBacklinks: true,
+    backlinkProperty: settings.correspondingCitationNoteBacklinkProperty };
 }
 
-export function bibliographicNotePropertyNames(settings: Settings): string[] {
-  return [...settings.bibliographicNoteProperties.map(row => row.name), ...settings.bibliographicNoteLinks.map(profile => profile.propertyName),
-    ...settings.bibliographicNoteMetadataProperties.flatMap(profile => profile.properties.map(row => row.name))];
+export function citationNotePropertyNames(settings: Settings): string[] {
+  return [...settings.citationNoteProperties.map(row => row.name), ...settings.citationNoteLinks.map(profile => profile.propertyName),
+    ...settings.citationNoteMetadataProperties.flatMap(profile => profile.properties.map(row => row.name))];
 }
 
 /** Preserve Liquid templates for per-annotation evaluation, including names that resolve to blank. */
-export function correspondingBibliographicNoteOptions(options: CorrespondingBibliographicNoteOptions | undefined): CorrespondingBibliographicNoteOptions | undefined {
+export function correspondingCitationNoteOptions(options: CorrespondingCitationNoteOptions | undefined): CorrespondingCitationNoteOptions | undefined {
   return options?.enabled ? { ...options, annotationProperty: options.annotationProperty.trim() } : undefined;
 }
 
 /** Preserve workbench order while deduplicating parent references across attachments. */
-export function bibliographicNoteTargets(contexts: NoteLinkContext[]): { references: ReferenceContext[]; skipped: number } {
+export function citationNoteTargets(contexts: NoteLinkContext[]): { references: ReferenceContext[]; skipped: number } {
   const references = new Map<string, ReferenceContext>();
   const skipped = new Set<string>();
   for (const context of contexts) {
@@ -47,19 +47,19 @@ export function bibliographicNoteTargets(contexts: NoteLinkContext[]): { referen
   return { references: [...references.values()], skipped: skipped.size };
 }
 
-export interface BibliographicNoteDestination { path: string; title: string; context: ReferenceContext; exists: boolean; }
-export interface BibliographicNotePlan { notes: BibliographicNoteDestination[]; reservedPaths: string[]; skipped: number; errors: string[]; cancelled: boolean; }
-export interface BibliographicNoteExportOptions {
+export interface CitationNoteDestination { path: string; title: string; context: ReferenceContext; exists: boolean; }
+export interface CitationNotePlan { notes: CitationNoteDestination[]; reservedPaths: string[]; skipped: number; errors: string[]; cancelled: boolean; }
+export interface CitationNoteExportOptions {
   propertyProcessing?: PropertyProcessing;
   baseOverride?: string;
   preserveUnmanagedFields?: boolean;
   reservedPaths?: Set<string>;
   createOnly?: boolean;
-  /** Bibliographic-note path -> rendered property name -> links from successfully written Annotation or Comment notes. */
+  /** Citation-note path -> rendered property name -> links from successfully written Annotation or Comment notes. */
   noteBacklinks?: Map<string, Map<string, string[]>>;
 }
 
-export class BibliographicNoteExporter {
+export class CitationNoteExporter {
   private readonly templates: Templates;
 
   constructor(private readonly vault: VaultStore, private readonly settings: Settings, private readonly typedNotes?: TypedNoteIntegration,
@@ -67,15 +67,15 @@ export class BibliographicNoteExporter {
     this.templates = new Templates(vault, settings);
   }
 
-  async destination(context: ReferenceContext, baseOverride?: string): Promise<BibliographicNoteDestination> {
-    const note = await this.templates.bibliographicNoteDestination(context, this.settings, baseOverride);
+  async destination(context: ReferenceContext, baseOverride?: string): Promise<CitationNoteDestination> {
+    const note = await this.templates.citationNoteDestination(context, this.settings, baseOverride);
     return { ...note, exists: this.vault.exists(note.path) };
   }
 
-  async plan(contexts: NoteLinkContext[], options: BibliographicNoteExportOptions = {}, signal?: AbortSignal): Promise<BibliographicNotePlan> {
-    const { references, skipped } = bibliographicNoteTargets(contexts);
-    const plan: BibliographicNotePlan = { notes: [], reservedPaths: [], skipped, errors: [], cancelled: false };
-    const planned: BibliographicNoteDestination[] = [];
+  async plan(contexts: NoteLinkContext[], options: CitationNoteExportOptions = {}, signal?: AbortSignal): Promise<CitationNotePlan> {
+    const { references, skipped } = citationNoteTargets(contexts);
+    const plan: CitationNotePlan = { notes: [], reservedPaths: [], skipped, errors: [], cancelled: false };
+    const planned: CitationNoteDestination[] = [];
     const destinations = new Map<string, number>();
     for (const context of references) {
       if (signal?.aborted) { plan.cancelled = true; return plan; }
@@ -88,43 +88,43 @@ export class BibliographicNoteExporter {
     plan.reservedPaths = [...destinations.keys()];
     for (const note of planned) {
       if (destinations.get(note.path)! > 1) plan.errors.push(`${note.context.zt.referenceKey}: Multiple references render to ${note.path}. Give them distinct filenames in the template.`);
-      else if (options.reservedPaths?.has(note.path)) plan.errors.push(`${note.context.zt.referenceKey}: A bibliographic note collides with another output: ${note.path}`);
+      else if (options.reservedPaths?.has(note.path)) plan.errors.push(`${note.context.zt.referenceKey}: A citation note collides with another output: ${note.path}`);
       else plan.notes.push(note);
     }
     return plan;
   }
 
-  async export(contexts: NoteLinkContext[], options: BibliographicNoteExportOptions = {},
-    onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<ExportResult<BibliographicNoteDestination>> {
+  async export(contexts: NoteLinkContext[], options: CitationNoteExportOptions = {},
+    onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<ExportResult<CitationNoteDestination>> {
     return this.exportPlan(await this.plan(contexts, options, signal), options, onProgress, signal);
   }
 
-  async exportPlan(plan: BibliographicNotePlan, options: BibliographicNoteExportOptions = {},
-    onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<ExportResult<BibliographicNoteDestination>> {
-    const result: ExportResult<BibliographicNoteDestination> = { notes: [], created: 0, updated: 0, unchanged: 0, skipped: plan.skipped, errors: [...plan.errors], warnings: [], cancelled: plan.cancelled };
+  async exportPlan(plan: CitationNotePlan, options: CitationNoteExportOptions = {},
+    onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<ExportResult<CitationNoteDestination>> {
+    const result: ExportResult<CitationNoteDestination> = { notes: [], created: 0, updated: 0, unchanged: 0, skipped: plan.skipped, errors: [...plan.errors], warnings: [], cancelled: plan.cancelled };
     const processing = options.propertyProcessing ?? new PropertyProcessing(this.settings.propertyErrorPolicy, result.warnings, this.decidePropertyError);
     if (plan.skipped) result.warnings.push(`${plan.skipped} annotations have no parent reference and were skipped.`);
     if (plan.cancelled) return result;
     const linkedNotes = this.sharedLinkedNotes ?? new LinkedNotes(this.vault, this.templates, this.typedNotes);
     let profiles;
-    try { profiles = await linkedNotes.validateProfiles(this.settings.bibliographicNoteLinks, processing); }
+    try { profiles = await linkedNotes.validateProfiles(this.settings.citationNoteLinks, processing); }
     catch (error) { result.errors.push(errorMessage(error)); result.cancelled = error instanceof PropertyProcessingStopped; return result; }
     const reserved = new Set([...plan.reservedPaths, ...options.reservedPaths ?? []]);
-    const preserve = options.preserveUnmanagedFields ?? this.settings.bibliographicNotePreserveUnmanagedFields;
+    const preserve = options.preserveUnmanagedFields ?? this.settings.citationNotePreserveUnmanagedFields;
     for (const [index, destination] of plan.notes.entries()) {
       if (signal?.aborted) { result.cancelled = true; break; }
       const { path, title, context } = destination;
       try {
         if (options.createOnly && this.vault.exists(path)) { result.unchanged++; result.notes.push({ path, title, context, exists: true }); continue; }
-        if (options.reservedPaths?.has(path)) throw new Error(`A bibliographic note collides with another output: ${path}`);
+        if (options.reservedPaths?.has(path)) throw new Error(`A citation note collides with another output: ${path}`);
         const backlinks = new Map(options.noteBacklinks?.get(path));
-        const body = await this.templates.renderTextTemplate('bibliographicNoteBody', this.settings, context);
+        const body = await this.templates.renderTextTemplate('citationNoteBody', this.settings, context);
         const links = await resolveNoteLinks(profiles, context,
           (template, scope) => this.templates.renderText(template, scope), target => linkedNotes.resolveTypedTarget(target), processing);
-        const note = { body, properties: await this.templates.noteProperties('bibliographic', this.settings, context, links, processing) };
+        const note = { body, properties: await this.templates.noteProperties('citation', this.settings, context, links, processing) };
         for (const name of backlinks.keys()) {
           try { validateBacklinkProperty(name, Object.keys(note.properties)); }
-          catch (error) { await processing.failure(error, `Bibliographic-note backlink “${name}”`); backlinks.delete(name); }
+          catch (error) { await processing.failure(error, `Citation-note backlink “${name}”`); backlinks.delete(name); }
         }
         const linkedWrites = await linkedNotes.prepare(links.targets, path, reserved, signal, processing);
         const exists = this.vault.exists(path);

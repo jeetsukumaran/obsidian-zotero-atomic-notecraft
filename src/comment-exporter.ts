@@ -1,7 +1,7 @@
 import { extname } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { BibliographicNoteExporter, bibliographicNotePropertyNames } from './bibliographic-notes';
+import { CitationNoteExporter, citationNotePropertyNames } from './citation-notes';
 import { commentMarkdown } from './comment-content';
 import type { ExportResult } from './exporter';
 import { LinkedNotes } from './linked-notes';
@@ -15,9 +15,9 @@ import { LinkedNoteCreationCancelled, type TypedNoteIntegration } from './typed-
 import { errorMessage, libraryKey, type Catalog, type CommentContext, type NoteDestination, type Settings, type VaultStore, type ZoteroSource } from './types';
 
 export interface CommentDestination extends NoteDestination { context: CommentContext; }
-export interface CommentExportOptions { createOnly?: boolean; updateOnly?: boolean; baseOverride?: string; bibliographicNotes?: boolean; }
+export interface CommentExportOptions { createOnly?: boolean; updateOnly?: boolean; baseOverride?: string; citationNotes?: boolean; }
 
-/** Comment outputs share destinations, properties, linked notes, and bibliography infrastructure. */
+/** Comment outputs share destinations, properties, linked notes, and Citation-note infrastructure. */
 export class CommentExporter {
   readonly templates: Templates;
   private readonly linked: LinkedNotes;
@@ -84,11 +84,11 @@ export class CommentExporter {
       try { planned.push(await this.destination(context, options.baseOverride)); }
       catch (error) { result.errors.push(`${context.zt.itemKey}: ${errorMessage(error)}`); }
     }
-    const bibliography = new BibliographicNoteExporter(this.vault, this.settings, this.typed, this.linked, this.decide);
+    const citationNotes = new CitationNoteExporter(this.vault, this.settings, this.typed, this.linked, this.decide);
     const reserved = new Set(planned.map(note => note.path));
-    const bibPlan = await bibliography.plan(planned.map(note => note.context), { reservedPaths: reserved }, signal);
-    if (bibPlan.errors.length || bibPlan.cancelled) { result.errors.push(...bibPlan.errors); result.cancelled = bibPlan.cancelled; return result; }
-    bibPlan.notes.forEach(note => reserved.add(note.path));
+    const citationPlan = await citationNotes.plan(planned.map(note => note.context), { reservedPaths: reserved }, signal);
+    if (citationPlan.errors.length || citationPlan.cancelled) { result.errors.push(...citationPlan.errors); result.cancelled = citationPlan.cancelled; return result; }
+    citationPlan.notes.forEach(note => reserved.add(note.path));
     const backlinks = new Map<string, Map<string, string[]>>(), successful = new Set<string>();
     const writtenAssets = new Map<string, Uint8Array>();
     for (const destination of planned) {
@@ -99,7 +99,7 @@ export class CommentExporter {
         const exists = this.vault.exists(path);
         if (options.createOnly && exists || options.updateOnly && !exists) { result.skipped++; continue; }
         const entry = await this.render(context, processing, result.warnings);
-        const backlink = await this.templates.renderBacklinkProperty(this.settings.commentBacklinkProperty, entry.scope, bibliographicNotePropertyNames(this.settings), processing);
+        const backlink = await this.templates.renderBacklinkProperty(this.settings.commentBacklinkProperty, entry.scope, citationNotePropertyNames(this.settings), processing);
         for (const [asset, bytes] of entry.files) {
           if (reserved.has(asset)) throw new Error(`An image collides with a generated note: ${asset}`);
           const previous = writtenAssets.get(asset);
@@ -115,9 +115,9 @@ export class CommentExporter {
         else { await this.vault.process(path, current => renderNote(current, entry, this.settings.commentPreserveUnmanagedFields)); result.updated++; }
         result.notes.push(destination); successful.add(referenceIdentity(context));
         if (backlink) {
-          const bibPath = context.bibliographicNote!.vaultNotePath!;
-          const properties = backlinks.get(bibPath) ?? new Map<string, string[]>();
-          properties.set(backlink, [...properties.get(backlink) ?? [], `[[${path}]]`]); backlinks.set(bibPath, properties);
+          const citationPath = context.citationNote!.vaultNotePath!;
+          const properties = backlinks.get(citationPath) ?? new Map<string, string[]>();
+          properties.set(backlink, [...properties.get(backlink) ?? [], `[[${path}]]`]); backlinks.set(citationPath, properties);
         }
         for (const write of linkedWrites) { reserved.add(write.path); await this.linked.write(write); }
       } catch (error) {
@@ -126,10 +126,10 @@ export class CommentExporter {
       }
     }
     if (!result.cancelled && !signal?.aborted) {
-      if (options.bibliographicNotes) {
-        result.bibliographicNotes = await bibliography.exportPlan({ ...bibPlan, notes: bibPlan.notes.filter(note => successful.has(referenceIdentity(note.context))) },
+      if (options.citationNotes) {
+        result.citationNotes = await citationNotes.exportPlan({ ...citationPlan, notes: citationPlan.notes.filter(note => successful.has(referenceIdentity(note.context))) },
           { noteBacklinks: backlinks, propertyProcessing: processing, reservedPaths: new Set([...planned.map(note => note.path), ...writtenAssets.keys()]) }, undefined, signal);
-        result.errors.push(...result.bibliographicNotes.errors); result.warnings.push(...result.bibliographicNotes.warnings); result.cancelled = result.bibliographicNotes.cancelled;
+        result.errors.push(...result.citationNotes.errors); result.warnings.push(...result.citationNotes.warnings); result.cancelled = result.citationNotes.cancelled;
       } else for (const [path, properties] of backlinks) if (this.vault.exists(path)) {
         try { await this.vault.processFrontMatter(path, current => { for (const [property, links] of properties) for (const link of links) updateProperties(current, {}, { property, link }); }); }
         catch (error) { result.errors.push(`${path}: ${errorMessage(error)}`); }

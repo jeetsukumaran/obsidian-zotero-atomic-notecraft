@@ -5,7 +5,7 @@ export interface TemplateField { name: string; type: string; description: string
 const descriptions: Record<string, string> = {
   annotation: 'The annotation, including native Zotero fields and computed text and tag views.',
   reference: 'The top-level Zotero item. A standalone attachment or note is itself a reference.',
-  bibliographicNote: 'The Obsidian metadata page for the reference, with its rendered title and configured destination.',
+  citationNote: 'The Obsidian metadata page for the reference, with its rendered title and configured destination.',
   attachment: 'The attachment in an attachment table, or the attachment containing an annotation or child note.',
   comment: 'A separate Zotero child-note item. Annotation comments and attachment note fields are separate.',
   'comment.key': 'Zotero item key of the child note.',
@@ -86,10 +86,10 @@ const descriptions: Record<string, string> = {
   'reference.compiledTitleAbstractCollectionNames': 'Title, abstractNote, and direct collection names (comma-separated), joined with newlines; empty components are omitted.',
   'reference.citationKey': 'Native citation key, then Better BibTeX (when enabled), then Citation Key in Extra. Empty if unavailable.',
   'reference.citation': 'Citation forms computed from Zotero metadata. Select .apaLong, .apaShort, or .bibtex.',
-  'reference.citation.apaLong': 'Full APA 7 reference as plain text, including publication details when available. Used in the default bibliographic-note title when available.',
+  'reference.citation.apaLong': 'Full APA 7 reference as plain text, including publication details when available. Used in the default citation-note title when available.',
   'reference.citation.bibtex': 'BibTeX entry using the citation key, falling back to the Zotero item key.',
   'reference.citation.apaShort': 'APA 7 parenthetical citation as plain text, such as (Lovelace, 2024). Formatted independently of other references.',
-  'bibliographicNote.title': 'Rendered Note title template from Bibliographic notes settings. Available wherever the parent reference is available, including annotation and bibliographic-note templates.',
+  'citationNote.title': 'Rendered Note title template from Citation notes settings. Available wherever the parent reference is available, including annotation and citation-note templates.',
   'reference.date': 'Parsed Zotero date, preserving precision and original text; direct rendering gives ISO date or original text.',
   'reference.date.raw': 'Original Zotero date string.',
   'reference.date.kind': 'date, yearMonth, year, or text.',
@@ -136,7 +136,7 @@ const fieldTypes: Record<string, string> = {
   'annotation.hasImage': 'Boolean', 'annotation.image': 'Object or empty',
   'reference.version': 'Number', 'attachment.version': 'Number', 'reference.collections': 'List', 'reference.collectionNames': 'List',
   'reference.citation': 'Object',
-  bibliographicNote: 'Object',
+  citationNote: 'Object',
   'annotation.combinedHighlightImageComment': 'Object',
   'reference.date': 'Object or empty', 'zt.library': 'Object', 'zt.library.id': 'Number', 'zt.libraryID': 'Number',
   'zt.itemID': 'Number', 'zt.attachmentID': 'Number', 'zt.referenceID': 'Number', 'zt.localLibraryID': 'Number',
@@ -184,8 +184,8 @@ export function templateFields(contexts: NoteLinkContext[]): TemplateField[] {
   add('targetPath', 'Text', 'Linked-note content/property templates only: resolved vault-relative linked note path, including .md.');
   add('targetTitle', 'Text', 'Linked-note content/property templates only: rendered link title, or the destination filename without .md when the title is blank.');
   add('annotationsBase', 'Text', 'Resolved annotation base folder; available after rendering the base-folder template.');
-  add('bibliographicNotesBase', 'Text', 'Resolved bibliographic-note base directory. Available in annotation and bibliographic-note templates when a parent reference exists.');
-  add('bibliographicNote.vaultNotePath', 'Text', 'Configured vault-relative bibliographic note destination, including .md, whether or not the note exists. Available in annotation and bibliographic-note templates, workbench fields, and Liquid-enabled settings. Circular destination dependencies report an error.');
+  add('citationNotesBase', 'Text', 'Resolved citation-note base directory. Available in annotation and citation-note templates when a parent reference exists.');
+  add('citationNote.vaultNotePath', 'Text', 'Configured vault-relative citation note destination, including .md, whether or not the note exists. Available in annotation and citation-note templates, workbench fields, and Liquid-enabled settings. Circular destination dependencies report an error.');
   add('tag', 'Object', 'Tags workbench: current tag or virtual union row. Metadata profile links: current native tag record with name and type added.');
   add('tag.name', 'Text', 'Tags workbench: displayed tag name or conflation label. Tag metadata profiles: current selected tag name after global filters and profile selection.');
   add('tag.names', 'List', 'Tags workbench: distinct original Zotero tag names represented by the row.');
@@ -196,7 +196,7 @@ export function templateFields(contexts: NoteLinkContext[]): TemplateField[] {
   add('tag.counts', 'Object', 'Tags workbench: distinct direct assignments in the current scope. No inherited assignments.');
   for (const kind of ['references', 'comments', 'attachments', 'annotations']) add(`tag.counts.${kind}`, 'Number', `Tags workbench: directly assigned ${kind === 'comments' ? 'Child notes' : kind}. Standalone attachments count in both References and Attachments.`);
   add('tag.type', 'Number', 'Metadata profiles: 0 for manual tags (including missing native type), 1 for automatic tags.');
-  add('collection', 'Object', 'Annotation and bibliographic note links with Reference collections: current collection, including native fields and fullPathName.');
+  add('collection', 'Object', 'Annotation and citation note links with Reference collections: current collection, including native fields and fullPathName.');
   add('collection.name', 'Text', 'Current collection name in a metadata profile, or when looping over collections.');
   add('collection.fullPathName', 'Text', 'Current collection name preceded by all parent collection names, separated by /.');
   add('name', 'Text', 'Metadata profiles: current tag.name or collection.name.');

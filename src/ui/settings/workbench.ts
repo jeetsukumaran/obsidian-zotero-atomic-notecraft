@@ -114,7 +114,7 @@ function searchSettings(kind: WorkbenchTableKind): SettingDefinitionGroup {
 function openingSetting(kind: WorkbenchTableKind): SettingDefinition {
   const desc = 'Create missing notes when opening them; existing notes are opened without regeneration.';
   switch (kind) {
-    case 'references': return toggle('Automatically create missing bibliographic notes', 'autoCreateBibliographicNote', desc);
+    case 'references': return toggle('Automatically create missing citation notes', 'autoCreateCitationNote', desc);
     case 'comments': return toggle('Automatically create missing Comment notes', 'autoCreateCommentNote', desc);
     case 'annotations': return toggle('Automatically create missing annotation notes', 'autoCreateAnnotationNote', desc);
     case 'attachments': return toggle('Also rename file when editing title', 'attachmentRenameFile', 'Initial choice for the title dialog; your last-used choice is remembered. URL attachments have no file to rename.');

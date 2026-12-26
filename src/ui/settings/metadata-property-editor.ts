@@ -6,7 +6,7 @@ import { SettingsEditor, textField } from './editor';
 import { metadataSelectionFields } from './metadata-selection';
 import { propertyTable } from './property-table';
 
-export function editMetadataPropertyProfile(app: App, profile: MetadataPropertyProfile, kind: 'annotation' | 'bibliographic' | 'comment',
+export function editMetadataPropertyProfile(app: App, profile: MetadataPropertyProfile, kind: 'annotation' | 'citation' | 'comment',
   save: (profile: MetadataPropertyProfile) => Promise<void>): void {
   const namespace = profile.source === 'reference-collections' ? 'collection' : 'tag';
   new SettingsEditor(app, `${namespace === 'tag' ? 'Tag' : 'Collections'} property profile`, profile, {

@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type AtomicNotecraftPlugin from '../main';
 import { copyCitations, referenceBibliography, type BibliographyFormat, type CitationFormat } from '../reference-bibliography';
-import { BibliographicNoteExporter } from '../bibliographic-notes';
+import { CitationNoteExporter } from '../citation-notes';
 import { referenceIdentity } from '../reference-records';
 import { ObsidianStore } from '../obsidian-store';
 import { errorMessage, type ReferenceContext } from '../types';
@@ -19,7 +19,7 @@ import { confirmBulkOpen } from './bulk-open';
 import { reviewOperation } from './review-dialog';
 import { referenceReview, referenceResults } from './reference-review';
 
-export const GENERATE_BIBLIOGRAPHIC_NOTES_LABEL = 'Generate bibliographic notes';
+export const GENERATE_CITATION_NOTES_LABEL = 'Generate citation notes';
 const EXPORT_DIRECTORY_KEY = 'zotero-atomic-notecraft-reference-export-directory';
 
 /** Reference effects share catalog locking, note generation, and Zotero transport with annotations. */
@@ -81,47 +81,47 @@ export class ReferenceOperations {
     }
   }
 
-  async openBibliographicNotes(input: ReferenceContext[]): Promise<void> {
+  async openCitationNotes(input: ReferenceContext[]): Promise<void> {
     const contexts = structuredClone(input), settings = structuredClone(this.owner.settings), app = this.owner.app;
     try {
       await this.owner.session.run(async () => {
         this.owner.session.assertGlobalFilters(settings);
-        const vault = new ObsidianStore(app), exporter = new BibliographicNoteExporter(vault, settings, typedNoteIntegration(app), undefined, propertyErrorDecision(app));
+        const vault = new ObsidianStore(app), exporter = new CitationNoteExporter(vault, settings, typedNoteIntegration(app), undefined, propertyErrorDecision(app));
         const plan = await exporter.plan(contexts);
         if (plan.errors.length) throw new Error(plan.errors.join('\n'));
-        if (!await confirmBulkOpen(app, 'Open bibliographic notes', plan.notes.length, settings.bulkOpenWarningThreshold,
-          `Open ${plan.notes.length} bibliographic notes in Obsidian tabs. Missing notes may need to be created.`)) return;
+        if (!await confirmBulkOpen(app, 'Open citation notes', plan.notes.length, settings.bulkOpenWarningThreshold,
+          `Open ${plan.notes.length} citation notes in Obsidian tabs. Missing notes may need to be created.`)) return;
         const missing = plan.notes.filter(note => !vault.exists(note.path));
-        if (missing.length && !settings.autoCreateBibliographicNote) {
+        if (missing.length && !settings.autoCreateCitationNote) {
           const choice = await this.confirmCreation(missing.map(note => note.path));
           if (!choice) return;
-          if (choice.always) { this.owner.settings.autoCreateBibliographicNote = true; await this.owner.saveSettings(); }
+          if (choice.always) { this.owner.settings.autoCreateCitationNote = true; await this.owner.saveSettings(); }
         }
         if (missing.length) {
           const result = await exporter.exportPlan({ ...plan, notes: missing }, { createOnly: true });
-          if (result.warnings.length) this.owner.report('Bibliographic note details', result.warnings);
-          if (result.cancelled) { if (result.errors.length) this.owner.report('Bibliographic note errors', result.errors); return; }
+          if (result.warnings.length) this.owner.report('Citation note details', result.warnings);
+          if (result.cancelled) { if (result.errors.length) this.owner.report('Citation note errors', result.errors); return; }
           if (result.errors.length) throw new Error(result.errors.join('\n'));
         }
         for (const note of plan.notes) {
           const file = app.vault.getAbstractFileByPath(note.path);
-          if (!(file instanceof TFile)) throw new Error(`No bibliographic note file at ${note.path}.`);
+          if (!(file instanceof TFile)) throw new Error(`No citation note file at ${note.path}.`);
           await app.workspace.getLeaf('tab').openFile(file);
         }
       });
-    } catch (error) { this.owner.report('Open bibliographic notes', [errorMessage(error)]); }
+    } catch (error) { this.owner.report('Open citation notes', [errorMessage(error)]); }
   }
 
   private confirmCreation(paths: string[]): Promise<{ always: boolean } | undefined> {
     return new Promise(resolve => {
       let result: { always: boolean } | undefined;
       const modal = new class extends Modal { override onClose(): void { resolve(result); } }(this.owner.app);
-      modal.modalEl.addClass('zan-modal'); modal.titleEl.setText('Bibliographic notes do not exist');
-      modal.contentEl.createEl('p', { text: `Create and open ${paths.length} missing bibliographic notes? Existing notes are opened without regeneration.` });
+      modal.modalEl.addClass('zan-modal'); modal.titleEl.setText('Citation notes do not exist');
+      modal.contentEl.createEl('p', { text: `Create and open ${paths.length} missing citation notes? Existing notes are opened without regeneration.` });
       const list = modal.contentEl.createDiv({ cls: 'zan-review-items' });
       for (const path of paths) list.createEl('p', { text: path, cls: 'zan-note-path' });
       let always = false;
-      new Setting(modal.contentEl).setName('Always automatically create missing bibliographic notes').addToggle(toggle => toggle.onChange(value => { always = value; }));
+      new Setting(modal.contentEl).setName('Always automatically create missing citation notes').addToggle(toggle => toggle.onChange(value => { always = value; }));
       const buttons = modal.contentEl.createDiv({ cls: 'zan-dialog-actions' });
       new ButtonComponent(buttons).setButtonText('Cancel').onClick(() => modal.close());
       new ButtonComponent(buttons).setButtonText('Create and open').setCta().onClick(() => { result = { always }; modal.close(); });
@@ -133,11 +133,11 @@ export class ReferenceOperations {
     const contexts = structuredClone(input), settings = structuredClone(this.owner.settings), app = this.owner.app;
     const controller = new AbortController(); let running = false;
     const modal = new class extends Modal { override onClose(): void { if (running) controller.abort(); } }(app);
-    modal.modalEl.addClass('zan-modal'); modal.titleEl.setText(GENERATE_BIBLIOGRAPHIC_NOTES_LABEL);
+    modal.modalEl.addClass('zan-modal'); modal.titleEl.setText(GENERATE_CITATION_NOTES_LABEL);
     modal.contentEl.createEl('p', { text: `${contexts.length} ${contexts.length === 1 ? 'reference' : 'references'} · ${scope}` });
-    let baseOverride = settings.bibliographicNotesBase, preserveUnmanagedFields = settings.bibliographicNotePreserveUnmanagedFields;
+    let baseOverride = settings.citationNotesBase, preserveUnmanagedFields = settings.citationNotePreserveUnmanagedFields;
     modal.contentEl.createEl('p', { text: 'Generate one note per reference. Existing notes have their bodies and generated properties replaced.' });
-    new Setting(modal.contentEl).setName('Bibliographic note base directory').addText(input => { input.setValue(baseOverride).onChange(value => { baseOverride = value; }); input.inputEl.setAttribute('aria-label', 'Bibliographic note base directory'); });
+    new Setting(modal.contentEl).setName('Citation note base directory').addText(input => { input.setValue(baseOverride).onChange(value => { baseOverride = value; }); input.inputEl.setAttribute('aria-label', 'Citation note base directory'); });
     new Setting(modal.contentEl).setName('Preserve unmanaged fields').addToggle(toggle => toggle.setValue(preserveUnmanagedFields).onChange(value => { preserveUnmanagedFields = value; }));
     const status = modal.contentEl.createDiv({ cls: 'zan-operation-status', attr: { role: 'status' } });
     const buttons = modal.contentEl.createDiv({ cls: 'zan-dialog-actions' });
@@ -150,14 +150,14 @@ export class ReferenceOperations {
       try {
         await this.owner.session.run(async () => {
           this.owner.session.assertGlobalFilters(settings);
-          const vault = new ObsidianStore(app), exporter = new BibliographicNoteExporter(vault, settings, typedNoteIntegration(app), undefined, propertyErrorDecision(app));
+          const vault = new ObsidianStore(app), exporter = new CitationNoteExporter(vault, settings, typedNoteIntegration(app), undefined, propertyErrorDecision(app));
           const plan = await exporter.plan(contexts, options, controller.signal);
           if (plan.cancelled) return;
           if (plan.errors.length) throw new Error(plan.errors.join('\n'));
           const result = await exporter.exportPlan(plan, options,
             (done, total) => status.setText(`${done} / ${total}`), controller.signal);
-          if (result.warnings.length) this.owner.report('Bibliographic note details', result.warnings);
-          if (result.cancelled) { if (result.errors.length) this.owner.report('Bibliographic note errors', result.errors); return; }
+          if (result.warnings.length) this.owner.report('Citation note details', result.warnings);
+          if (result.cancelled) { if (result.errors.length) this.owner.report('Citation note errors', result.errors); return; }
           new Notice(`${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged.`, 6000);
           if (result.errors.length) throw new Error(result.errors.join('\n'));
         });

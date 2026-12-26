@@ -4,7 +4,7 @@ import { loadTypeRules, parseTypeRules, resolveMappedNote } from '../src/type-ma
 import { buildCatalog } from '../src/catalog';
 import { defaultSettings, loadSettings } from '../src/defaults';
 import { AnnotationExporter } from '../src/exporter';
-import { BibliographicNoteExporter, defaultCorrespondingBibliographicNotes } from '../src/bibliographic-notes';
+import { CitationNoteExporter, defaultCorrespondingCitationNotes } from '../src/citation-notes';
 import { defaultNoteLinkMapping } from '../src/note-links';
 import { typedNoteWorkflowsClient, type TypedNoteIntegration, type TypedNoteWorkflowsClient } from '../src/typed-note-workflows';
 import { fixture, MemoryVault } from './fixtures';
@@ -589,23 +589,23 @@ describe('shared typed destinations across export surfaces', () => {
       return { path: classifierPath };
     } }));
     const referenceProfile = structuredClone(profile);
-    referenceProfile.source = 'reference-tags'; referenceProfile.linkedNote.backlinkProperty = 'reference-bibliographic-notes';
-    settings.bibliographicNoteLinks = [referenceProfile];
+    referenceProfile.source = 'reference-tags'; referenceProfile.linkedNote.backlinkProperty = 'reference-citation-notes';
+    settings.citationNoteLinks = [referenceProfile];
     return env;
   }
 
   it.each(['annotations', 'references', 'combined'] as const)('uses TNW for %s, reuses existing classifiers, and never creates raw-tag duplicates', async surface => {
     const { settings, contexts, vault, exporter, integration, client, create } = classifierSetup();
-    const bibliographicNoteExporter = new BibliographicNoteExporter(vault, settings, integration);
-    const run = () => surface === 'references' ? bibliographicNoteExporter.export(contexts()) : exporter.export(contexts(),
-      surface === 'combined' ? { correspondingBibliographicNotes: { ...defaultCorrespondingBibliographicNotes(settings), enabled: true } } : {});
+    const citationNoteExporter = new CitationNoteExporter(vault, settings, integration);
+    const run = () => surface === 'references' ? citationNoteExporter.export(contexts()) : exporter.export(contexts(),
+      surface === 'combined' ? { correspondingCitationNotes: { ...defaultCorrespondingCitationNotes(settings), enabled: true } } : {});
     const first = await run();
     expect(first.errors).toEqual([]);
-    const notes = [...first.notes, ...first.bibliographicNotes?.notes ?? []];
+    const notes = [...first.notes, ...first.citationNotes?.notes ?? []];
     for (const note of notes) expect(frontmatter(await vault.read(note.path))['content-classifiers']).toEqual(['[[Classifiers/Subject/Information theory]]']);
     const classifier = frontmatter(await vault.read(classifierPath));
     if (surface !== 'references') expect(classifier['reference-annotations']).toEqual(first.notes.map(note => `[[${note.path}]]`));
-    if (surface !== 'annotations') expect(classifier['reference-bibliographic-notes']).toEqual((surface === 'references' ? first.notes : first.bibliographicNotes!.notes).map(note => `[[${note.path}]]`));
+    if (surface !== 'annotations') expect(classifier['reference-citation-notes']).toEqual((surface === 'references' ? first.notes : first.citationNotes!.notes).map(note => `[[${note.path}]]`));
     expect(client.prepareNote).toHaveBeenCalledExactlyOnceWith({ noteType: 'Classifier--Subject', title: 'Information theory' });
     expect(create).toHaveBeenCalledTimes(1);
     expect(vault.exists('Subject - Information theory.md')).toBe(false);
@@ -616,13 +616,13 @@ describe('shared typed destinations across export surfaces', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it.each([false, true])('links native destinations without creation (existing=%s), including bibliographic notes and clipboard', async existing => {
+  it.each([false, true])('links native destinations without creation (existing=%s), including citation notes and clipboard', async existing => {
     const { profile, settings, contexts, vault, exporter, integration, create } = classifierSetup();
-    profile.linkedNote.create = false; settings.bibliographicNoteLinks[0]!.linkedNote.create = false;
+    profile.linkedNote.create = false; settings.citationNoteLinks[0]!.linkedNote.create = false;
     if (existing) vault.files.set(classifierPath, '---\ncontent-type: Classifier--Subject\n---\nKeep existing body');
     expect((await exporter.renderMarkdown(contexts()[0]!)).text).toContain('[[Classifiers/Subject/Information theory]]');
     expect(vault.writes).toBe(0);
-    const references = await new BibliographicNoteExporter(vault, settings, integration).export(contexts());
+    const references = await new CitationNoteExporter(vault, settings, integration).export(contexts());
     expect(references.errors).toEqual([]);
     expect(frontmatter(await vault.read(references.notes[0]!.path))['content-classifiers']).toEqual(['[[Classifiers/Subject/Information theory]]']);
     expect(vault.exists(classifierPath)).toBe(existing);
@@ -632,7 +632,7 @@ describe('shared typed destinations across export surfaces', () => {
 
   it('checks reference-output collisions before invoking native creation', async () => {
     const { settings, contexts, vault, integration, client, create } = classifierSetup();
-    const exporter = new BibliographicNoteExporter(vault, settings, integration);
+    const exporter = new CitationNoteExporter(vault, settings, integration);
     const plan = await exporter.plan(contexts());
     const path = plan.notes[0]!.path;
     client.prepareNote = async () => ({ path, create: async () => { await create(path, 'Must not write'); return { path }; } });
@@ -710,8 +710,8 @@ describe('typed creation preflight', () => {
     const controller = new AbortController();
     const prepare = client.prepareNote;
     client.prepareNote = async options => { const result = await prepare(options); controller.abort(); return result; };
-    const referenceProfile = structuredClone(profile); referenceProfile.source = 'reference-tags'; settings.bibliographicNoteLinks = [referenceProfile];
-    const result = await (surface === 'annotation' ? exporter : new BibliographicNoteExporter(vault, settings, integration))
+    const referenceProfile = structuredClone(profile); referenceProfile.source = 'reference-tags'; settings.citationNoteLinks = [referenceProfile];
+    const result = await (surface === 'annotation' ? exporter : new CitationNoteExporter(vault, settings, integration))
       .export([contexts()[0]!], {}, undefined, controller.signal);
     expect(result.cancelled).toBe(true); expect(result.errors).toEqual([]);
     expect(vault.writes).toBe(0); expect(create).not.toHaveBeenCalled();

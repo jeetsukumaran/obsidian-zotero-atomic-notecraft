@@ -4,7 +4,7 @@ import type AtomicNotecraftPlugin from '../main';
 import { errorMessage, type Settings } from '../types';
 import { connectionPage, connectionStatus } from './settings/connection';
 import type { SettingsContext } from './settings/context';
-import { annotationNotesPage, bibliographicNotesPage, commentNotesPage } from './settings/notes';
+import { annotationNotesPage, citationNotesPage, commentNotesPage } from './settings/notes';
 import { globalFiltersPage } from './settings/global-filters';
 import { workbenchPage } from './settings/workbench';
 import { referenceSearchEngine } from '../workbench/reference-search';
@@ -40,7 +40,8 @@ export class AtomicNotecraftSettingsTab extends PluginSettingTab {
         (['references', 'comments', 'attachments', 'annotations', 'tags'] as const).map(kind => workbenchPage(ctx, kind)),
       },
       { type: 'group', heading: 'Notes', items: [
-        bibliographicNotesPage(ctx), commentNotesPage(ctx), annotationNotesPage(ctx),
+        citationNotesPage(ctx), commentNotesPage(ctx), annotationNotesPage(ctx),
+        { name: 'Compilation base folder', desc: 'Default vault-relative folder for aggregate Annotation and Comment notes.', control: { type: 'text', key: 'compilationsBase' } },
       ] },
     ];
   }

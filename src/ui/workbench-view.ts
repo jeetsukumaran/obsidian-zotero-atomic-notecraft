@@ -28,7 +28,7 @@ import { AnnotationImages } from './annotation-images';
 import { REFERENCE_MODES, SEARCH_ENGINES, SEARCH_SYNTAX, referenceSearchEngine, type ReferenceMode, type SearchEngine, type SearchTarget, type SearchSyntax } from '../workbench/reference-search';
 import { WORKBENCH_DEFINITIONS, WORKBENCH_ITEM_FIELDS, workbenchSearchTargets, workbenchConfiguration, type WorkbenchKind } from '../workbench/configuration';
 import { workbenchInitialSort } from '../workbench/sorting';
-import { bibliographicNoteTargets } from '../bibliographic-notes';
+import { citationNoteTargets } from '../citation-notes';
 import { referenceActionsMenu } from './reference-workbench';
 import { describeMatch } from '../workbench/text-search';
 import { RichContentRenderer, columnRendersMarkdown, isRichContentField } from '../rich-content';
@@ -332,7 +332,7 @@ export class WorkbenchView extends ItemView {
     const menu = new Menu();
     const selected = this.targets(target), snapshot = this.snapshot;
     if (this.kind === 'references') {
-      referenceActionsMenu(menu, this.owner, bibliographicNoteTargets(selected).references, snapshot, TARGET_LABELS[target],
+      referenceActionsMenu(menu, this.owner, citationNoteTargets(selected).references, snapshot, TARGET_LABELS[target],
         () => this.rowActionsAvailable() && this.snapshot === snapshot,
         flagged => { this.flags.flag(selected.map(contextID), flagged); this.flagsChanged(); },
         replace => this.openSubset(selected, replace));
@@ -423,7 +423,7 @@ export class WorkbenchView extends ItemView {
     this.doubleClickSelection = undefined;
     const targets = this.mouseTargets(id);
     if (targets.length && this.snapshot) {
-      if (this.kind === 'references') void this.owner.referenceOperations.openBibliographicNotes(bibliographicNoteTargets(targets).references);
+      if (this.kind === 'references') void this.owner.referenceOperations.openCitationNotes(citationNoteTargets(targets).references);
       else if (this.kind === 'comments') void this.owner.itemOperations.openComments(targets.filter((context): context is import('../types').CommentContext => 'comment' in context), this.snapshot);
       else if (this.kind === 'attachments') void this.owner.itemOperations.openItems(targets.filter(isItemContext), this.snapshot);
       else void this.owner.openAnnotationNotes(annotationsOnly(targets), this.snapshot);

@@ -25,16 +25,16 @@ export async function verifyWorkbenchMenus({ page, pluginID, artifacts, checks, 
   };
   const rowAction = async (key, group, label) => { await rowMenu(key); await menu(group).hover(); await menu(label).click(); };
   const cases = [
-    ['references', 'PARENT01', ['Bibliographic notes', 'Associated comment notes', 'Associated annotation notes'], 'Title'],
-    ['comments', 'COMMENT1', ['Comment notes', 'Associated bibliographic notes', 'Associated annotation notes'], 'Note (HTML)'],
-    ['attachments', 'ATTACH01', ['Associated bibliographic notes', 'Associated annotation notes', 'Associated comment notes'], 'Title'],
-    ['annotations', 'ANNOT001', ['Annotation notes', 'Associated bibliographic notes'], 'Annotation text'],
+    ['references', 'PARENT01', ['Citation notes', 'Associated comment notes', 'Associated annotation notes'], 'Title'],
+    ['comments', 'COMMENT1', ['Comment notes', 'Associated citation notes', 'Associated annotation notes'], 'Note (HTML)'],
+    ['attachments', 'ATTACH01', ['Associated citation notes', 'Associated annotation notes', 'Associated comment notes'], 'Title'],
+    ['annotations', 'ANNOT001', ['Annotation notes', 'Associated citation notes'], 'Annotation text'],
   ];
   for (const [kind, key, groups, field] of cases) {
     workbench = await open(kind); await rowMenu(key);
     for (const group of groups) await expect(menu(group)).toBeVisible();
     await expect(menu('Open annotation notes')).toHaveCount(0);
-    await expect(menu('Open bibliographic notes')).toHaveCount(0);
+    await expect(menu('Open citation notes')).toHaveCount(0);
     await expect(menu('Add tags in Zotero…')).toHaveCount(0);
     await expect(menu('Open Zotero workbench for')).toBeVisible();
     await expect(menu('Associated References')).toHaveCount(0);
@@ -44,8 +44,8 @@ export async function verifyWorkbenchMenus({ page, pluginID, artifacts, checks, 
     await page.screenshot({ path: join(artifacts, `${kind}-action-menu.png`) });
     for (const group of groups) {
       await menu(group).hover();
-      const expected = group.toLowerCase().includes('bibliographic')
-        ? ['Open bibliographic notes', 'Generate bibliographic notes']
+      const expected = group.toLowerCase().includes('citation')
+        ? ['Open citation notes', 'Generate citation notes']
         : group.toLowerCase().includes('annotation')
           ? ['Open annotation notes', 'Generate atomic annotation notes', 'Generate aggregate annotations note', 'Generate annotation notes to clipboard']
           : ['Open comment notes', 'Generate comment notes', 'Copy comment notes to clipboard', 'Generate aggregate comment note'];
@@ -69,8 +69,8 @@ export async function verifyWorkbenchMenus({ page, pluginID, artifacts, checks, 
     await rowAction(key, groups.find(group => group.toLowerCase().includes('annotation')) ?? 'Annotation notes', 'Generate atomic annotation notes');
     await expect(modal()).toContainText(kind === 'annotations' ? '1 annotation' : '2 annotations');
     await modal().getByRole('button', { name: 'Cancel', exact: true }).click();
-    const bibliography = groups.find(group => group.toLowerCase().includes('bibliographic'));
-    await rowAction(key, bibliography, 'Generate bibliographic notes');
+    const citationNotes = groups.find(group => group.toLowerCase().includes('citation'));
+    await rowAction(key, citationNotes, 'Generate citation notes');
     await expect(modal()).toContainText('1 reference');
     await modal().getByRole('button', { name: 'Cancel', exact: true }).click();
     const beforeTags = editorReads.length;
@@ -85,7 +85,7 @@ export async function verifyWorkbenchMenus({ page, pluginID, artifacts, checks, 
   await workbench.getByLabel('Action target', { exact: true }).selectOption('all-filtered');
   await workbench.getByRole('button', { name: 'Actions…', exact: true }).click();
   for (const [group, expected] of [
-    ['Associated bibliographic notes', ['Open bibliographic notes', 'Generate bibliographic notes']],
+    ['Associated citation notes', ['Open citation notes', 'Generate citation notes']],
     ['Associated comment notes', ['Open comment notes', 'Generate comment notes', 'Copy comment notes to clipboard']],
     ['Associated annotation notes', ['Open annotation notes', 'Generate atomic annotation notes', 'Generate aggregate annotations note', 'Generate annotation notes to clipboard']],
   ]) {
@@ -189,7 +189,7 @@ export async function verifyWorkbenchMenus({ page, pluginID, artifacts, checks, 
   workbench = await open('references');
   await workbench.getByLabel('Action target', { exact: true }).selectOption('all-filtered');
   await workbench.getByRole('button', { name: 'Actions…', exact: true }).click();
-  await menu('Bibliographic notes').hover(); await expect.poll(() => page.locator('.menu:visible').last().locator('.menu-item-title').allTextContents()).toEqual(['Open bibliographic notes', 'Generate bibliographic notes']);
+  await menu('Citation notes').hover(); await expect.poll(() => page.locator('.menu:visible').last().locator('.menu-item-title').allTextContents()).toEqual(['Open citation notes', 'Generate citation notes']);
   await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
   await workbench.locator('.tabulator-row[data-zotero-item$="PARENT01"]').getByRole('button', { name: 'Expand children', exact: true }).click();
   const child = workbench.locator('.zan-reference-comments .tabulator-row').first();

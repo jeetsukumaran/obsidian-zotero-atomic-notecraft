@@ -15,7 +15,7 @@ export class NoteLinkProfileDialog extends Modal {
   private readonly draft: NoteLinkMapping;
   private readonly closeSuggestions: (() => void)[] = [];
 
-  constructor(app: App, profile: NoteLinkMapping, title: string, private readonly saveProfile: (profile: NoteLinkMapping) => Promise<void>, private readonly kind: 'annotation' | 'bibliographic' | 'comment' = 'annotation') {
+  constructor(app: App, profile: NoteLinkMapping, title: string, private readonly saveProfile: (profile: NoteLinkMapping) => Promise<void>, private readonly kind: 'annotation' | 'citation' | 'comment' = 'annotation') {
     super(app);
     this.draft = structuredClone(profile);
     this.setTitle(title);
@@ -116,7 +116,7 @@ export class NoteLinkProfileDialog extends Modal {
       linked.backlinkEnabled = value; refresh(); void validate();
     }).setDesc('Append a unique backlink on new and existing notes, independently of additional-property updates.');
     const backlink = textField(editor, 'Backlink property name', linked.backlinkProperty, value => { linked.backlinkProperty = value; void validate(); },
-      `Literal name or LiquidJS template, evaluated for each tag or collection. Use tag.name, collection.name, targetPath, targetTitle, and standard variables. Default: reference-${this.kind === 'bibliographic' ? 'bibliographic-notes' : 'annotations'}. Null or blank names silently skip the backlink; conflicts are checked during generation.`, 2);
+      `Literal name or LiquidJS template, evaluated for each tag or collection. Use tag.name, collection.name, targetPath, targetTitle, and standard variables. Default: reference-${this.kind === 'citation' ? 'citation-notes' : 'annotations'}. Null or blank names silently skip the backlink; conflicts are checked during generation.`, 2);
 
     editor.createEl('h3', { text: 'Additional properties' });
     editor.createEl('p', { cls: 'zan-note-link-help', text: 'New notes receive these properties. Enable updates below to also apply them to existing notes. Existing note bodies are preserved.' });
@@ -126,8 +126,8 @@ export class NoteLinkProfileDialog extends Modal {
       label: 'Linked note properties', linked: true, namespace: draft.source === 'reference-collections' ? 'collection' : 'tag' });
     toggleField(editor, 'Update linked note properties below', linked.update, value => { linked.update = value; void validate(); })
       .setDesc('Apply the additional properties to existing linked notes.');
-    editor.createEl('p', { cls: 'zan-note-link-help', text: this.kind === 'bibliographic'
-      ? 'Templates expose bibliographicNote.vaultNotePath (the bibliographic note path), targetPath, targetTitle, and reference variables. Writes run when generating bibliographic notes.'
+    editor.createEl('p', { cls: 'zan-note-link-help', text: this.kind === 'citation'
+      ? 'Templates expose citationNote.vaultNotePath (the citation note path), targetPath, targetTitle, and reference variables. Writes run when generating citation notes.'
       : 'Templates expose annotation.vaultNotePath (the annotation path), targetPath, targetTitle, and all standard annotation variables. Writes run only when generating atomic annotation notes.' });
     const refresh = (): void => {
       tabs.forEach(({ tab, panel, mode }) => {

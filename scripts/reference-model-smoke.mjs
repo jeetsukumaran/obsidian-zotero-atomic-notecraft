@@ -19,7 +19,7 @@ export async function verifyReferenceModel({ page, pluginID, vault, artifacts, c
   };
   await page.evaluate(id => {
     const settings = window.app.plugins.plugins[id].settings;
-    settings.bibliographicNoteBodyTemplate = '# {{ bibliographicNote.title }}\n{{ reference.key }}\n{{ bibliographicNote.vaultNotePath }}';
+    settings.citationNoteBodyTemplate = '# {{ citationNote.title }}\n{{ reference.key }}\n{{ citationNote.vaultNotePath }}';
     settings.filenameTemplate = '{{ annotation.key }}';
     settings.importImages = false;
   }, pluginID);
@@ -50,16 +50,16 @@ export async function verifyReferenceModel({ page, pluginID, vault, artifacts, c
   await workbench.screenshot({ path: join(artifacts, 'top-level-references.png') });
   checks.push('References include standalone attachments and notes; child-note text searches resolve to its top-level reference, and title edits are disabled for Zotero notes.');
 
-  await action('Generate bibliographic notes');
+  await action('Generate citation notes');
   await modal.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.locator('.zan-modal:visible')).toHaveCount(0);
-  const bibliographicPaths = await page.evaluate(() => window.app.vault.getMarkdownFiles().filter(file => file.path.startsWith('References/Bibliographic notes/')).map(file => file.path));
-  expect(bibliographicPaths).toHaveLength(4);
-  const notePath = 'References/Bibliographic notes/N/@NOTE0001.md';
+  const citationPaths = await page.evaluate(() => window.app.vault.getMarkdownFiles().filter(file => file.path.startsWith('Sources/Notes/') && file.name.startsWith('@')).map(file => file.path));
+  expect(citationPaths).toHaveLength(4);
+  const notePath = 'Sources/Notes/NOTE0001/@NOTE0001.md';
   expect((await readFile(join(vault, notePath), 'utf8')).split('---')[2].trim()).toBe(`# NOTE0001\nNOTE0001\n${notePath}`);
-  const attachmentPath = 'References/Bibliographic notes/S/@STAND001.md';
+  const attachmentPath = 'Sources/Notes/STAND001/@STAND001.md';
   expect(await readFile(join(vault, attachmentPath), 'utf8')).toContain('Standalone field notes PDF');
-  checks.push('All four references generate bibliographic notes; standalone notes use the key title fallback and resolve the separate bibliographicNote namespace.');
+  checks.push('All four references generate citation notes; standalone notes use the key title fallback and resolve the separate citationNote namespace.');
 
   await search.fill('STAND001'); await expect(status).toContainText('1 filtered');
   await action('Associated Annotations');
@@ -67,15 +67,15 @@ export async function verifyReferenceModel({ page, pluginID, vault, artifacts, c
   await expect(workbench.locator('.zan-workbench-summary')).toContainText('1 annotation from 1 reference');
   await expect(workbench.locator('.tabulator-row')).toContainText('Standalone observation');
   await action('Generate atomic annotation notes');
-  await modal.getByLabel('Create or update corresponding bibliographic notes', { exact: true }).click();
-  await expect(modal.locator('.zan-bibliographic-note-summary')).toContainText('1 bibliographic note');
-  await expect(modal.getByLabel('Annotation bibliographic-note property', { exact: true })).toHaveValue('reference-bibliographic-note');
-  await page.screenshot({ path: join(artifacts, 'standalone-corresponding-bibliographic-note.png') });
+  await modal.getByLabel('Create or update corresponding citation notes', { exact: true }).click();
+  await expect(modal.locator('.zan-citation-note-summary')).toContainText('1 citation note');
+  await expect(modal.getByLabel('Annotation citation-note property', { exact: true })).toHaveValue('reference-citation-note');
+  await page.screenshot({ path: join(artifacts, 'standalone-corresponding-citation-note.png') });
   await modal.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.locator('.zan-modal:visible')).toHaveCount(0);
-  const annotationPath = 'References/Annotations/STANN001.md';
+  const annotationPath = 'Sources/Notes/STANN001.md';
   const properties = async path => parse((await readFile(join(vault, path), 'utf8')).split('---')[1]);
-  expect((await properties(annotationPath))['reference-bibliographic-note']).toBe(`[[${attachmentPath}]]`);
+  expect((await properties(annotationPath))['reference-citation-note']).toBe(`[[${attachmentPath}]]`);
   expect((await properties(attachmentPath))['reference-annotations']).toEqual([`[[${annotationPath}]]`]);
-  checks.push('A standalone attachment cross-opens its annotation and generates both reference-bibliographic-note and reference-annotations links at the new default destinations.');
+  checks.push('A standalone attachment cross-opens its annotation and generates both reference-citation-note and reference-annotations links at the new default destinations.');
 }

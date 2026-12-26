@@ -89,8 +89,7 @@ settings.attachmentWorkbenchColumns.forEach(column => { column.wrap = true; });
 settings.tagWorkbenchColumns[0].widthPreference = 'long';
 settings.tagWorkbenchColumns[0].wrap = true;
 settings.headingTemplate = "{% if annotation.tags.list.size > 0 %}{{ annotation.tags.list | first | split: ' > ' | last | split: ' :' | first | capitalize }}{% else %}{{ annotation.annotationComment | default: annotation.annotationText | strip_html | single_line | truncate: 80 }}{% endif %}";
-settings.filenameTemplate = '{{ reference.citationKey }}/{{ annotation.heading | sanitizeFilepath }}';
-settings.properties = settings.properties.filter(property => ['reference-bibliographic-note', 'annotation-key', 'annotation-page-label'].includes(property.name));
+settings.properties = settings.properties.filter(property => ['reference-citation-note', 'annotation-key', 'annotation-page-label'].includes(property.name));
 const concepts = defaultNoteLinkMapping('annotation-tags');
 Object.assign(concepts, { propertyName: 'concepts', baseDirectory: 'Concepts', inclusionPatterns: ['^~Concept > '],
   pathTemplate: "{{ tag.name | split: ' > ' | last | split: ' :' | first }}" });
@@ -199,7 +198,7 @@ try {
   await generateAction.click();
   const modal = page.locator('.modal:visible').last();
   await expect(modal).toContainText(`${capture.flowKeys.length} annotations`);
-  const corresponding = modal.getByLabel('Create or update corresponding bibliographic notes', { exact: true });
+  const corresponding = modal.getByLabel('Create or update corresponding citation notes', { exact: true });
   if (!await corresponding.evaluate(element => element.classList.contains('is-enabled'))) await corresponding.click();
   await shot('generate-notes');
   flow.push([await frame('flow-generate'), 3]);
@@ -207,7 +206,7 @@ try {
   await expect(page.locator('.modal:visible')).toHaveCount(0);
   const generated = await page.evaluate(async ({ key, excerpt, count }) => {
     const files = window.app.vault.getMarkdownFiles();
-    const annotations = files.filter(f => f.path.startsWith('References/Annotations/'));
+    const annotations = files.filter(f => f.path.startsWith('Sources/Notes/') && !f.name.startsWith('@'));
     if (annotations.length !== count) throw new Error('Unexpected number of generated Annotation notes.');
     let note;
     for (const file of annotations) if ((await window.app.vault.read(file)).includes(key)) { note = file; break; }

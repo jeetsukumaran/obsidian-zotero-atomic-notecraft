@@ -4,7 +4,7 @@ import { parse } from 'yaml';
 import { buildCatalog } from '../src/catalog';
 import { defaultSettings, loadSettings } from '../src/defaults';
 import { AnnotationExporter } from '../src/exporter';
-import { BibliographicNoteExporter, defaultCorrespondingBibliographicNotes } from '../src/bibliographic-notes';
+import { CitationNoteExporter, defaultCorrespondingCitationNotes } from '../src/citation-notes';
 import { isReference, referenceOwners } from '../src/reference-records';
 import { Templates } from '../src/templates';
 import { projectAnnotationCatalog, projectReferenceCatalog } from '../src/workbench/model';
@@ -101,17 +101,17 @@ describe('top-level references', () => {
   });
 });
 
-describe('bibliographic notes for every reference', () => {
-  it('creates one linked bibliographic note for annotations on a standalone attachment', async () => {
+describe('citation notes for every reference', () => {
+  it('creates one linked citation note for annotations on a standalone attachment', async () => {
     const { settings, records, collections } = standaloneFixture();
     const catalog = buildCatalog(records, collections, settings), vault = new MemoryVault();
     const exporter = new AnnotationExporter(vault, settings, async () => []);
-    const result = await exporter.export(catalog.annotations, { correspondingBibliographicNotes: { ...defaultCorrespondingBibliographicNotes(settings), enabled: true } });
+    const result = await exporter.export(catalog.annotations, { correspondingCitationNotes: { ...defaultCorrespondingCitationNotes(settings), enabled: true } });
     expect(result.errors).toEqual([]);
-    expect(result.bibliographicNotes?.created).toBe(1);
-    const path = 'References/Bibliographic notes/A/@ATTACH01.md';
+    expect(result.citationNotes?.created).toBe(1);
+    const path = 'Sources/Notes/ATTACH01/@ATTACH01.md';
     for (const note of result.notes) {
-      expect(properties(await vault.read(note.path))['reference-bibliographic-note']).toBe(`[[${path}]]`);
+      expect(properties(await vault.read(note.path))['reference-citation-note']).toBe(`[[${path}]]`);
       expect(properties(await vault.read(note.path))['reference-title']).toBe('Article PDF');
     }
     expect(properties(await vault.read(path))['reference-annotations']).toEqual(result.notes.map(note => `[[${note.path}]]`));
@@ -120,27 +120,27 @@ describe('bibliographic notes for every reference', () => {
   it('keeps generated-page fields separate from record metadata and exposes them in Liquid', async () => {
     const { catalog } = fixture();
     const settings = defaultSettings(), templates = new Templates(new MemoryVault());
-    settings.bibliographicNoteFilenameTemplate = '{{ bibliographicNote.title | sanitizeFilepath }}';
-    settings.bibliographicNoteTitleTemplate = '{{ reference.key }} metadata';
+    settings.citationNoteFilenameTemplate = '{{ citationNote.title | sanitizeFilepath }}';
+    settings.citationNoteTitleTemplate = '{{ reference.key }} metadata';
     const context = catalog.annotations[0]!;
-    const note = await templates.bibliographicNoteDestination(context, settings);
-    expect(note.path).toBe('References/Bibliographic notes/PARENT01 metadata.md');
-    expect(note.context.bibliographicNote).toEqual({ title: 'PARENT01 metadata', vaultNotePath: note.path });
+    const note = await templates.citationNoteDestination(context, settings);
+    expect(note.path).toBe('Sources/Notes/PARENT01 metadata.md');
+    expect(note.context.citationNote).toEqual({ title: 'PARENT01 metadata', vaultNotePath: note.path });
     expect(note.context.reference).not.toHaveProperty('noteTitle');
     expect(note.context.reference).not.toHaveProperty('vaultNotePath');
-    expect(await templates.renderText('{{ bibliographicNote.title }}|{{ bibliographicNote.vaultNotePath }}|{{ reference.title }}', context, settings))
+    expect(await templates.renderText('{{ citationNote.title }}|{{ citationNote.vaultNotePath }}|{{ reference.title }}', context, settings))
       .toBe(`PARENT01 metadata|${note.path}|The evolution of island diversity`);
   });
 
   it('uses the reference key when a standalone note has no citation or title', async () => {
     const { settings, records, collections } = standaloneFixture();
     const catalog = buildCatalog(records, collections, settings), vault = new MemoryVault();
-    const result = await new BibliographicNoteExporter(vault, settings).export(catalog.references);
+    const result = await new CitationNoteExporter(vault, settings).export(catalog.references);
     expect(result.errors).toEqual([]);
     expect(result.created).toBe(3);
     const note = result.notes.find(note => note.context.zt.referenceKey === 'NOTE0001')!;
     expect(note.title).toBe('NOTE0001');
-    expect(note.path).toBe('References/Bibliographic notes/N/@NOTE0001.md');
+    expect(note.path).toBe('Sources/Notes/NOTE0001/@NOTE0001.md');
     const data = properties(await vault.read(note.path));
     expect(data).not.toHaveProperty('title');
     expect(data).not.toHaveProperty('year');
@@ -151,7 +151,7 @@ describe('bibliographic notes for every reference', () => {
     const { catalog } = fixture();
     const context = catalog.references[0]!;
     context.reference.citation = { apaLong: '', apaShort: '', bibtex: '' };
-    const note = await new Templates(new MemoryVault()).bibliographicNoteDestination(context, defaultSettings());
+    const note = await new Templates(new MemoryVault()).citationNoteDestination(context, defaultSettings());
     expect(note.title).toBe(context.reference.title);
   });
 
@@ -161,7 +161,7 @@ describe('bibliographic notes for every reference', () => {
     const column = { ...settings.annotationWorkbenchColumns[1]!, name: 'My annotation', imageSize: 160, wrap: true };
     expect(loadSettings({ annotationWorkbenchColumns: [column] }).annotationWorkbenchColumns).toEqual([column]);
     expect(loadSettings({ annotationWorkbenchColumns: [{ ...column, imageSize: -1 }] }).annotationWorkbenchColumns[0]!.imageSize).toBe(96);
-    expect(settings.properties.find(property => property.name === 'reference-bibliographic-note')?.template).toBe('[[{{bibliographicNote.vaultNotePath}}]]');
+    expect(settings.properties.find(property => property.name === 'reference-citation-note')?.template).toBe('[[{{citationNote.vaultNotePath}}]]');
   });
 
   it('does not send unsupported title updates for standalone Zotero notes', async () => {

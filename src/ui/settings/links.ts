@@ -15,12 +15,12 @@ function replaceGroup<T extends MetadataSelection>(all: T[], group: T[], collect
   return [...result, ...group.slice(index)];
 }
 
-export function metadataPage(ctx: SettingsContext, kind: 'annotation' | 'bibliographic' | 'comment', collections: boolean): SettingDefinitionPage {
-  const linkKey = kind === 'comment' ? 'commentNoteLinks' : kind === 'bibliographic' ? 'bibliographicNoteLinks' : 'annotationNoteLinks';
-  const propertyKey = kind === 'comment' ? 'commentMetadataProperties' : kind === 'bibliographic' ? 'bibliographicNoteMetadataProperties' : 'annotationMetadataProperties';
+export function metadataPage(ctx: SettingsContext, kind: 'annotation' | 'citation' | 'comment', collections: boolean): SettingDefinitionPage {
+  const linkKey = kind === 'comment' ? 'commentNoteLinks' : kind === 'citation' ? 'citationNoteLinks' : 'annotationNoteLinks';
+  const propertyKey = kind === 'comment' ? 'commentMetadataProperties' : kind === 'citation' ? 'citationNoteMetadataProperties' : 'annotationMetadataProperties';
   const label = collections ? 'collections' : 'tags';
   const selected = (profile: MetadataSelection): boolean => (profile.source === 'reference-collections') === collections;
-  const source = collections ? 'reference-collections' : kind === 'comment' ? 'comment-tags' : kind === 'bibliographic' ? 'reference-tags' : 'annotation-tags';
+  const source = collections ? 'reference-collections' : kind === 'comment' ? 'comment-tags' : kind === 'citation' ? 'reference-tags' : 'annotation-tags';
   return {
     type: 'page', name: collections ? 'Collections metadata' : 'Tag metadata',
     desc: `Map ${label} to note links and property values.`, items: [
@@ -31,7 +31,7 @@ export function metadataPage(ctx: SettingsContext, kind: 'annotation' | 'bibliog
         create: () => {
           const profile = defaultNoteLinkMapping(source, typedNoteWorkflowsClient(ctx.owner.app)?.getNoteTypes());
           if (kind === 'comment') profile.linkedNote.backlinkProperty = 'reference-comments';
-          if (kind === 'bibliographic') profile.linkedNote.backlinkProperty = 'reference-bibliographic-notes';
+          if (kind === 'citation') profile.linkedNote.backlinkProperty = 'reference-citation-notes';
           profile.linkedNote.create = true; profile.linkedNote.update = true; return profile;
         }, name: profile => profile.propertyName || '(unnamed)',
         describe: profile => `${NOTE_LINK_SOURCES[profile.source]} · ${profile.linkedNote.creationMode === 'typed-note-workflows' ? 'Typed Note Workflows destination' : profile.baseDirectory || '/'}${profile.linkedNote.create ? ' · Create missing notes' : ''}${profile.linkedNote.update ? ' · Update properties' : ''}`,

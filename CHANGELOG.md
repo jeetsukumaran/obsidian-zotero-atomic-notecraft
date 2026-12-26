@@ -6,7 +6,7 @@ Initial desktop release.
 
 - Browse References, Child notes, Attachments, Annotations, and Tags in linked workbenches.
 - Filter, search, group, preview, and flag records to gather selections across References.
-- Generate Bibliographic, Annotation, and Comment notes with configurable Liquid templates, properties, titles, paths, and backlinks.
+- Generate Citation, Annotation, and Comment notes with configurable Liquid templates, properties, titles, paths, and backlinks.
 - Map tags and collections to properties and linked topic notes, including hierarchical paths and links in both directions.
 - Read local Zotero database snapshots or connect through Zotero's local HTTP API.
 - Export Markdown, HTML, PDF, slides, CSV, and JSON where supported; copy citations, bibliographies, and annotation images.

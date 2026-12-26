@@ -119,7 +119,7 @@ describe('local secondary assets', () => {
         expect(text).toContain('Original attachment]]');
         expect(text).toContain('^zotero-12345-ANNOT002');
         expect(text).not.toContain('.png');
-        expect(new Uint8Array(await vault.readBinary('References/Annotations/_assets/lovelace2024-ANNOT002-ATTACH01.pdf'))).toEqual(new TextEncoder().encode('%PDF-1.7'));
+        expect(new Uint8Array(await vault.readBinary('Sources/Notes/_assets/lovelace2024-ANNOT002-ATTACH01.pdf'))).toEqual(new TextEncoder().encode('%PDF-1.7'));
       } else expect(await vault.read(path)).toBe('Existing image annotation');
       expect([...vault.files.keys()].some(name => name.endsWith('.png'))).toBe(false);
     } finally { await rm(directory, { recursive: true, force: true }); }

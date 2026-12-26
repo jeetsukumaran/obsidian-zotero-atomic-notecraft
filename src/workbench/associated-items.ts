@@ -1,4 +1,4 @@
-import { bibliographicNoteTargets } from '../bibliographic-notes';
+import { citationNoteTargets } from '../citation-notes';
 import { libraryKey, type AnnotationContext, type CommentContext, type AttachmentContext, type NoteLinkContext } from '../types';
 import type { WorkbenchKind } from './configuration';
 import { contextID, projectItemContexts } from './items';
@@ -6,7 +6,7 @@ import type { WorkbenchSnapshot } from './session';
 
 /** References define association; attachment selections narrow annotation membership to those attachments. */
 export function associatedItems(targets: NoteLinkContext[], kind: WorkbenchKind, snapshot?: WorkbenchSnapshot) {
-  const references = bibliographicNoteTargets(targets).references;
+  const references = citationNoteTargets(targets).references;
   const referenceIDs = new Set(references.map(contextID));
   const selected = new Set(targets.map(contextID));
   const children = snapshot ? projectItemContexts(snapshot.catalog, snapshot.settings) : { comments: [], attachments: [] };

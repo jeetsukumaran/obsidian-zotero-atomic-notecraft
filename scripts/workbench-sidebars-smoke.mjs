@@ -36,7 +36,7 @@ export async function verifyWorkbenchSidebars({ page, context, pluginID, artifac
       await expect(card).toContainText('user-12345:PARENT01');
       await expect(card).toContainText('The evolution of island diversity');
       await expect(card).toContainText('Citation key');
-      await expect(card.getByRole('button', { name: 'Open bibliographic note', exact: true })).toBeVisible();
+      await expect(card.getByRole('button', { name: 'Open citation note', exact: true })).toBeVisible();
     }
     if (kind === 'comments') {
       await expect(card).toContainText('user-12345:COMMENT1');
@@ -114,24 +114,24 @@ export async function verifyWorkbenchSidebars({ page, context, pluginID, artifac
   let root = await open('annotations'); await pick(root, 'annotations');
   await page.evaluate(id => {
     const plugin = window.app.plugins.plugins[id]; window.__sidebarCalls = [];
-    window.__sidebarOriginals = [plugin.openZoteroTargets, plugin.openAnnotationNotes, plugin.referenceOperations.openBibliographicNotes, plugin.openWorkbench];
+    window.__sidebarOriginals = [plugin.openZoteroTargets, plugin.openAnnotationNotes, plugin.referenceOperations.openCitationNotes, plugin.openWorkbench];
     plugin.openZoteroTargets = async (items, kind) => window.__sidebarCalls.push([kind, items[0].zt.referenceKey, items[0].zt.itemKey]);
     plugin.openAnnotationNotes = async items => window.__sidebarCalls.push(['note', items[0].zt.itemKey]);
-    plugin.referenceOperations.openBibliographicNotes = async items => window.__sidebarCalls.push(['bibliographic', items[0].zt.referenceKey]);
+    plugin.referenceOperations.openCitationNotes = async items => window.__sidebarCalls.push(['citation', items[0].zt.referenceKey]);
     plugin.openWorkbench = async (state, location, kind) => window.__sidebarCalls.push([kind, state.pool]);
   }, pluginID);
-  for (const name of ['Open annotation in Zotero', 'Open Reference in Zotero', 'Open Annotation note', 'Open bibliographic note', 'Show Reference workbench']) {
+  for (const name of ['Open annotation in Zotero', 'Open Reference in Zotero', 'Open Annotation note', 'Open citation note', 'Show Reference workbench']) {
     await root.getByRole('button', { name, exact: true }).click();
   }
   const calls = await page.evaluate(id => {
     const plugin = window.app.plugins.plugins[id];
-    [plugin.openZoteroTargets, plugin.openAnnotationNotes, plugin.referenceOperations.openBibliographicNotes, plugin.openWorkbench] = window.__sidebarOriginals;
+    [plugin.openZoteroTargets, plugin.openAnnotationNotes, plugin.referenceOperations.openCitationNotes, plugin.openWorkbench] = window.__sidebarOriginals;
     return window.__sidebarCalls;
   }, pluginID);
   expect(calls[0][0]).toBe('annotations'); expect(calls[0][1]).toBe('PARENT01');
   expect(calls[1].slice(0, 2)).toEqual(['references', 'PARENT01']);
   expect(calls[2]).toEqual(['note', calls[0][2]]);
-  expect(calls[3]).toEqual(['bibliographic', 'PARENT01']);
+  expect(calls[3]).toEqual(['citation', 'PARENT01']);
   expect(calls[4]).toEqual(['references', ['user-12345:PARENT01']]);
   checks.push('Identity-card navigation targets the focal annotation and its associated Reference and local notes.');
 

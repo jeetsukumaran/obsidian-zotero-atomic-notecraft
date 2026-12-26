@@ -33,7 +33,7 @@ import { RecordTabsState } from './record-tabs';
 import { TagDetails } from './tag-details';
 import type { AnnotationImages } from './annotation-images';
 import { workbenchMenuActions, workbenchSubmenu } from './workbench-actions';
-import { GENERATE_BIBLIOGRAPHIC_NOTES_LABEL } from './reference-operations';
+import { GENERATE_CITATION_NOTES_LABEL } from './reference-operations';
 import { ANNOTATION_ACTION_LABELS } from './annotation-action-dialog';
 import { exportTable } from './export-fields';
 
@@ -382,9 +382,9 @@ export class TagsWorkbenchView extends ItemView {
       const commentIDs = new Set(tagRecordIDs(rows, 'comments')), annotationIDs = new Set(tagRecordIDs(rows, 'annotations'));
       const comments = projectItemContexts(snapshot.catalog, snapshot.settings).comments.filter(context => commentIDs.has(contextID(context)));
       const annotations = snapshot.catalog.annotations.filter(context => annotationIDs.has(libraryKey(context.raw.annotation.library, context.raw.annotation.key)));
-      workbenchSubmenu(menu, 'Associated bibliographic notes', !!references.length && available(), child => {
-        add(child, 'Open bibliographic notes', () => this.owner.referenceOperations.openBibliographicNotes(references));
-        add(child, GENERATE_BIBLIOGRAPHIC_NOTES_LABEL, () => this.owner.referenceOperations.generate(references, TARGET_LABELS[target]));
+      workbenchSubmenu(menu, 'Associated citation notes', !!references.length && available(), child => {
+        add(child, 'Open citation notes', () => this.owner.referenceOperations.openCitationNotes(references));
+        add(child, GENERATE_CITATION_NOTES_LABEL, () => this.owner.referenceOperations.generate(references, TARGET_LABELS[target]));
       });
       workbenchSubmenu(menu, 'Associated comment notes', !!comments.length && available(), child => {
         add(child, 'Open comment notes', () => this.owner.itemOperations.openComments(comments, snapshot));

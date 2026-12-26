@@ -7,7 +7,7 @@ import { contextID } from '../workbench/items';
 import type { WorkbenchSnapshot } from '../workbench/session';
 import type { ExportTable } from '../workbench/tabular';
 import { ANNOTATION_ACTION_LABELS, type ActionPresentation } from './annotation-action-dialog';
-import { GENERATE_BIBLIOGRAPHIC_NOTES_LABEL } from './reference-operations';
+import { GENERATE_CITATION_NOTES_LABEL } from './reference-operations';
 
 export function workbenchMenuActions(owner: AtomicNotecraftPlugin, enabled: boolean, available: () => boolean) {
   return (menu: Menu, title: string, action: () => void | Promise<void>, disabled = false): void => {
@@ -30,10 +30,10 @@ export function noteActionMenus(menu: Menu, owner: AtomicNotecraftPlugin, target
   const enabled = !!snapshot && targets.length > 0 && available();
   const add = workbenchMenuActions(owner, enabled, available);
   const title = (type: WorkbenchKind, name: string) => kind === type ? name : `Associated ${name.toLowerCase()}`;
-  const bibliographic = () => workbenchSubmenu(menu, title('references', 'Bibliographic notes'), enabled && associated.references.length > 0, child => {
-    add(child, 'Open bibliographic notes', () => owner.referenceOperations.openBibliographicNotes(associated.references), !associated.references.length);
+  const citation = () => workbenchSubmenu(menu, title('references', 'Citation notes'), enabled && associated.references.length > 0, child => {
+    add(child, 'Open citation notes', () => owner.referenceOperations.openCitationNotes(associated.references), !associated.references.length);
     child.addSeparator();
-    add(child, GENERATE_BIBLIOGRAPHIC_NOTES_LABEL, () => owner.referenceOperations.generate(associated.references, label), !associated.references.length);
+    add(child, GENERATE_CITATION_NOTES_LABEL, () => owner.referenceOperations.generate(associated.references, label), !associated.references.length);
   });
   const annotations = () => workbenchSubmenu(menu, title('annotations', 'Annotation notes'), enabled && associated.annotations.length > 0, child => {
     const contexts = associated.annotations;
@@ -53,9 +53,9 @@ export function noteActionMenus(menu: Menu, owner: AtomicNotecraftPlugin, target
     add(child, 'Copy comment notes to clipboard', () => owner.itemOperations.copyComments(contexts, snapshot!), !contexts.length);
     add(child, 'Generate aggregate comment note', () => owner.itemOperations.exportItems(contexts, snapshot!, 'markdown', table), !contexts.length);
   });
-  if (kind === 'annotations') { annotations(); bibliographic(); }
-  else if (kind === 'comments') { comments(); bibliographic(); annotations(); }
-  else { bibliographic(); if (kind === 'attachments') { annotations(); comments(); } else { comments(); annotations(); } }
+  if (kind === 'annotations') { annotations(); citation(); }
+  else if (kind === 'comments') { comments(); citation(); annotations(); }
+  else { citation(); if (kind === 'attachments') { annotations(); comments(); } else { comments(); annotations(); } }
   return associated;
 }
 

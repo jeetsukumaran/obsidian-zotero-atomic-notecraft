@@ -2156,13 +2156,13 @@ SOFTWARE.
 }
 
 .zan-modal { width: min(940px, 94vw); }
-.zan-corresponding-bibliographic-notes { border-block: 1px solid var(--background-modifier-border); margin-block: 16px; padding-block: 8px; }
-.zan-corresponding-bibliographic-note-options { border: 0; margin: 0; padding: 0 0 8px 16px; min-width: 0; }
-.zan-corresponding-bibliographic-note-options[hidden] { display: none; }
-.zan-bibliographic-note-property-option { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px; }
-.zan-bibliographic-note-property-option input[type=text] { width: min(100%, 320px); }
-.zan-bibliographic-note-property-option textarea { width: 100%; min-width: 0; resize: vertical; font-family: var(--font-monospace); }
-.zan-bibliographic-note-summary { margin-top: 0; }
+.zan-corresponding-citation-notes { border-block: 1px solid var(--background-modifier-border); margin-block: 16px; padding-block: 8px; }
+.zan-corresponding-citation-note-options { border: 0; margin: 0; padding: 0 0 8px 16px; min-width: 0; }
+.zan-corresponding-citation-note-options[hidden] { display: none; }
+.zan-citation-note-property-option { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px; }
+.zan-citation-note-property-option input[type=text] { width: min(100%, 320px); }
+.zan-citation-note-property-option textarea { width: 100%; min-width: 0; resize: vertical; font-family: var(--font-monospace); }
+.zan-citation-note-summary { margin-top: 0; }
 .zan-dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2410,9 +2410,9 @@ SOFTWARE.
 .zan-review-modal .zan-operation-status { max-height: 24vh; overflow: auto; margin-bottom: 12px; }
 .zan-review-preview { min-height: 0; max-height: 52vh; overflow: auto; border: 1px solid var(--background-modifier-border); border-radius: 6px; }
 .zan-review-table { table-layout: fixed; border-spacing: 0; width: 100%; min-width: 720px; font-size: var(--font-ui-small); }
-.zan-bibliographic-note-plan-table { min-width: 960px; }
-.zan-bibliographic-note-plan-legend { margin: 0 0 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
-.zan-bibliographic-note-plan-table .zan-bibliographic-note-plan-indicator { box-sizing: border-box; width: 24px; padding-inline: 4px; text-align: center; font-size: var(--font-ui-smaller); font-weight: normal; }
+.zan-citation-note-plan-table { min-width: 960px; }
+.zan-citation-note-plan-legend { margin: 0 0 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.zan-citation-note-plan-table .zan-citation-note-plan-indicator { box-sizing: border-box; width: 24px; padding-inline: 4px; text-align: center; font-size: var(--font-ui-smaller); font-weight: normal; }
 .zan-review-table th, .zan-review-table td { text-align: left; vertical-align: top; padding: 12px; border-bottom: 1px solid var(--background-modifier-border); overflow-wrap: anywhere; white-space: pre-wrap; }
 .zan-review-table th { position: sticky; top: 0; z-index: 1; background: var(--background-secondary); color: var(--text-normal); }
 .zan-review-table td { background: var(--background-primary); }

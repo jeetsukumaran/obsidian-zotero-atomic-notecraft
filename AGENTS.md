@@ -19,9 +19,12 @@ project-wide removal of existing compatibility code.
 - **Reference**: any live top-level Zotero item, including standalone attachments
   and standalone Zotero notes, whether or not it has children. Resolve annotation
   and child-note ownership to this item, directly or through attachments.
-- **Bibliographic note**: the Obsidian metadata page serving as the anchor
-  or landing page for a Reference. Use `bibliographicNote.*` for its rendered
+- **Citation note**: the Obsidian metadata page serving as the anchor
+  or landing page for a Reference. Use `citationNote.*` for its rendered
   title and vault path; reserve `reference.*` for Zotero record data.
+- **Source key** (default paths): the Reference citation key, falling back to its
+  Zotero item key. Citation, Annotation, and Comment notes share
+  `Sources/Notes/<source-key>/`; aggregate notes use `Sources/Compilations/`.
 - **Annotation note**: the Obsidian note for an individual Zotero annotation.
 - **Comment note**: the Obsidian note for a separate Zotero child-note item.
   Annotation-comment text remains part of an Annotation; attachment-stored note
@@ -29,8 +32,9 @@ project-wide removal of existing compatibility code.
   Child notes, Attachments, Annotations, and Tags, in that order. Use Child notes for
   the Zotero items being viewed and Comment notes for generated Obsidian notes.
 - Use `comment.*` for Comment template data and `reference-comments` for
-  bibliographic-note backlinks to Comment notes.
-- Use `reference-bibliographic-note` for the default forward link and
-  `reference-annotations` for the bibliographic note's annotation backlinks.
-- Do not use Source/source for a Reference. Preserve those words for unrelated
-  concepts such as template source text, metadata inputs, and data providers.
+  citation-note backlinks to Comment notes.
+- Use `reference-citation-note` for the default forward link and
+  `reference-annotations` for the citation note's annotation backlinks.
+- Except for the source-key path term above, do not use Source/source for a
+  Reference. Preserve those words for unrelated concepts such as template source
+  text, metadata inputs, and data providers.

@@ -5,8 +5,8 @@ import type { NoteProperty } from '../../types';
 import { preview, run, toggle, type SettingsContext } from './context';
 import { editProperty } from './property-editor';
 
-export function propertiesPage(ctx: SettingsContext, kind: 'annotation' | 'bibliographic' | 'comment' = 'annotation'): SettingDefinitionPage {
-  const key = kind === 'comment' ? 'commentProperties' : kind === 'bibliographic' ? 'bibliographicNoteProperties' : 'properties';
+export function propertiesPage(ctx: SettingsContext, kind: 'annotation' | 'citation' | 'comment' = 'annotation'): SettingDefinitionPage {
+  const key = kind === 'comment' ? 'commentProperties' : kind === 'citation' ? 'citationNoteProperties' : 'properties';
   const read = (): NoteProperty[] => ctx.owner.settings[key];
   const write = async (properties: NoteProperty[]): Promise<void> => { await ctx.patch({ [key]: properties }); ctx.update(); };
   const edit = (property?: NoteProperty, copy = false): void => {
@@ -26,7 +26,7 @@ export function propertiesPage(ctx: SettingsContext, kind: 'annotation' | 'bibli
   };
   return {
     type: 'page', name: 'Properties', desc: `Map Zotero values to ${kind}-note properties.`, items: [
-      toggle('Preserve unmanaged fields', kind === 'comment' ? 'commentPreserveUnmanagedFields' : kind === 'bibliographic' ? 'bibliographicNotePreserveUnmanagedFields' : 'preserveUnmanagedFields', 'Keep existing frontmatter fields absent from these mappings.'),
+      toggle('Preserve unmanaged fields', kind === 'comment' ? 'commentPreserveUnmanagedFields' : kind === 'citation' ? 'citationNotePreserveUnmanagedFields' : 'preserveUnmanagedFields', 'Keep existing frontmatter fields absent from these mappings.'),
       { name: 'Template variables', desc: 'Open the template variables reference in a separate window.', render: setting => {
         setting.addButton(button => button.setButtonText('Template variables').onClick(() => { void ctx.owner.openTemplateFields(); }));
       } },
@@ -34,7 +34,7 @@ export function propertiesPage(ctx: SettingsContext, kind: 'annotation' | 'bibli
         setting.settingEl.addClass('zan-property-table-setting');
         const container = setting.controlEl.createDiv({ cls: 'zan-settings-properties' });
         const scroll = container.createDiv({ cls: 'zan-property-table-scroll' });
-        const table = scroll.createEl('table', { cls: 'zan-note-property-table', attr: { 'aria-label': `${kind === 'comment' ? 'Comment' : kind === 'bibliographic' ? 'Bibliographic' : 'Annotation'} note properties` } });
+        const table = scroll.createEl('table', { cls: 'zan-note-property-table', attr: { 'aria-label': `${kind === 'comment' ? 'Comment' : kind === 'citation' ? 'Citation' : 'Annotation'} note properties` } });
         const header = table.createEl('thead').createEl('tr');
         for (const text of ['Property', 'Value', 'Type', 'Empty value', 'Actions']) header.createEl('th', { text, attr: { scope: 'col' } });
         const body = table.createEl('tbody');

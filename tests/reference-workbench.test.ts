@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCatalog } from '../src/catalog';
 import { defaultSettings, loadSettings } from '../src/defaults';
 import { Templates } from '../src/templates';
-import { BibliographicNoteExporter } from '../src/bibliographic-notes';
+import { CitationNoteExporter } from '../src/citation-notes';
 import { projectReferenceCatalog, WorkbenchFlags } from '../src/workbench/model';
 import { searchWorkbench } from '../src/workbench/query';
 import { projectReferences } from '../src/workbench/reference-search';
@@ -67,11 +67,11 @@ describe('references workbench', () => {
 
   it('retains date precision and rendering after a dialog captures reference contexts', async () => {
     const { catalog, settings, vault } = setup();
-    settings.bibliographicNoteFilenameTemplate = '{{ reference.date }}/{{ reference.key }}';
-    settings.bibliographicNoteBodyTemplate = '{{ reference.date }} | {{ reference.date.value | date: "%Y-%m-%d" }}';
-    const result = await new BibliographicNoteExporter(vault, settings).export(structuredClone([catalog.references[0]!]));
+    settings.citationNoteFilenameTemplate = '{{ reference.date }}/{{ reference.key }}';
+    settings.citationNoteBodyTemplate = '{{ reference.date }} | {{ reference.date.value | date: "%Y-%m-%d" }}';
+    const result = await new CitationNoteExporter(vault, settings).export(structuredClone([catalog.references[0]!]));
     expect(result.errors).toEqual([]);
-    expect(result.notes[0]!.path).toBe('References/Bibliographic notes/2024-05-01/PARENT01.md');
+    expect(result.notes[0]!.path).toBe('Sources/Notes/2024-05-01/PARENT01.md');
     expect(await vault.read(result.notes[0]!.path)).toContain('2024-05-01 | 2024-05-01');
   });
 
@@ -85,9 +85,9 @@ describe('references workbench', () => {
     expect(flags.targets(['PARENT01', 'NOANNOT1'], contexts, 'mouse-selected', new Set(['PARENT01']))).toEqual([]);
   });
 
-  it('creates missing unannotated bibliographic notes without regenerating existing notes', async () => {
+  it('creates missing unannotated citation notes without regenerating existing notes', async () => {
     const { catalog, settings, vault } = setup();
-    const exporter = new BibliographicNoteExporter(vault, settings), plan = await exporter.plan(catalog.references);
+    const exporter = new CitationNoteExporter(vault, settings), plan = await exporter.plan(catalog.references);
     await vault.create(plan.notes[0]!.path, 'User-owned body');
     const result = await exporter.exportPlan(plan, { createOnly: true });
     expect(result).toMatchObject({ created: 1, unchanged: 1, errors: [] });

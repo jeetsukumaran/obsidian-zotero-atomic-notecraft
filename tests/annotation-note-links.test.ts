@@ -103,11 +103,11 @@ describe('annotation note link properties', () => {
     })]);
     settings.headingTemplate = 'My heading';
     const result = await new AnnotationExporter(vault, settings, async () => [{ key: 'IMG', kind: 'image', extension: 'png', bytes: png }]).renderMarkdown(context);
-    expect(result.text).toContain('[[Classifiers/Topic/foo bar baz|My headin IMG References/Annotations]]');
+    expect(result.text).toContain('[[Classifiers/Topic/foo bar baz|My headin IMG Sources/Notes]]');
   });
 
   it.each([
-    { propertyName: 'bad\nname' }, { propertyName: 'title' }, { propertyName: 'reference-bibliographic-note' },
+    { propertyName: 'bad\nname' }, { propertyName: 'title' }, { propertyName: 'reference-citation-note' },
     { propertyName: 'tags' }, { pathTemplate: '../escape' }, { pathTemplate: 'a/../escape' },
     { pathTemplate: '{{ tag.name | unknown_filter }}' }, { titleTemplate: 'bad|title' },
   ])('rejects invalid mapping %j before writing notes or assets', async override => {

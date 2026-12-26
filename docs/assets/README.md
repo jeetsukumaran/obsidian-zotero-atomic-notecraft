@@ -23,7 +23,7 @@ The selected Zotero content is unchanged, and capture operations do not modify t
 | `attachments.png` | Attachment metadata and local file availability. |
 | `annotations.png` | Passages, annotation comments, tags, and a preview. |
 | `tags.png` | Tag assignment counts and expanded assigned annotations. |
-| `generate-notes.png` | Annotation-note generation options, including corresponding Bibliographic notes. |
+| `generate-notes.png` | Annotation-note generation options, including corresponding Citation notes. |
 | `generated-note.png` | An Annotation note with the passage, the owner's research question, Zotero links, and mapped concept links. |
 
 The generation example selects three annotations from Lewis and Meilă. It maps Lewis's existing `~Concept > … :mention` annotation tags to prior probability, posterior probability, and phylogenetic entropy notes under `Concepts/`. It creates links from Annotation notes to those concept notes and `reference-annotations` links back to the Annotation notes. The other selected papers have no annotation tags; none are invented for the captures.

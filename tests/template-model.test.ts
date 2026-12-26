@@ -69,7 +69,7 @@ describe('entity template values', () => {
     expect(await new Templates(new MemoryVault()).renderText('{{ reference.date | date: "%Y-%m-%d" }}', context)).toBe('2024-05-12');
   });
 
-  it('resolves citation keys but limits surname and item-key fallbacks to filenames', async () => {
+  it('resolves citation keys and uses the parent item key for missing-key filenames', async () => {
     const { records, collections } = fixture();
     const settings = defaultSettings();
     records[0]!.data.citationKey = 'native'; records[0]!.citationKey = 'bbt';
@@ -82,7 +82,7 @@ describe('entity template values', () => {
     const context = buildCatalog(records, collections, settings).annotations[0]!;
     expect(context.reference.citationKey).toBe('');
     const destination = await new AnnotationExporter(new MemoryVault(), settings, async () => []).destination(context);
-    expect(destination.path).toBe('References/Annotations/P/PARENT01/Lovelace--00012-000001--Diversity depends on isolation. Colonization provides a second influence.md');
+    expect(destination.path).toBe('Sources/Notes/PARENT01/PARENT01__ATTACH01__00012-000001__Diversity depends on isolation. Colonization provides a second influence.md');
     expect((await new Templates(new MemoryVault()).properties(settings, context))['reference-citation-key']).toBe('');
   });
 });
@@ -103,9 +103,9 @@ describe('annotation headings', () => {
     const result = await new AnnotationExporter(vault, settings, async () => []).export([contexts[9]!, contexts[1]!, contexts[0]!]);
     expect(result.errors).toEqual([]);
     expect(result.notes.map(annotationNote => annotationNote.path)).toEqual([
-      'References/Annotations/L/lovelace2024/lovelace2024--00030-000123-00420--A later heading.md',
-      'References/Annotations/L/lovelace2024/lovelace2024--00006-000123-00420--Z earlier heading.md',
-      'References/Annotations/L/lovelace2024/lovelace2024--00003-000123-00420--Z earlier heading.md',
+      'Sources/Notes/lovelace2024/lovelace2024__ATTACH01__00030-000123-00420__A later heading.md',
+      'Sources/Notes/lovelace2024/lovelace2024__ATTACH01__00006-000123-00420__Z earlier heading.md',
+      'Sources/Notes/lovelace2024/lovelace2024__ATTACH01__00003-000123-00420__Z earlier heading.md',
     ]);
     expect(await vault.read(result.notes[0]!.path)).toContain('title: A later heading');
     const reduced = buildCatalog([...records.slice(0, 2), ...annotations.filter(item => item.key === 'ORDER010')], collections, settings);
@@ -121,7 +121,7 @@ describe('annotation headings', () => {
     const result = await new AnnotationExporter(vault, settings, async () => []).export([context]);
     expect(result.errors).toEqual([]);
     expect(result.notes[0]!.title).toBe('x'.repeat(120));
-    expect(result.notes[0]!.path).toBe(`References/Annotations/${'x'.repeat(120)}.md`);
+    expect(result.notes[0]!.path).toBe(`Sources/Notes/${'x'.repeat(120)}.md`);
     expect(await vault.read(result.notes[0]!.path)).toContain(`title: ${'x'.repeat(120)}\n`);
   });
 

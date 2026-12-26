@@ -35,8 +35,8 @@ describe('Liquid and paths', () => {
   });
 
   it('rejects traversal and renders vault-rooted or base-relative paths', async () => {
-    expect(resolveVaultPath('/notes/Test', 'References/Annotations', 'md')).toBe('notes/Test.md');
-    expect(resolveVaultPath('nested/Test', 'References/Annotations', 'md')).toBe('References/Annotations/nested/Test.md');
+    expect(resolveVaultPath('/notes/Test', 'Sources/Notes', 'md')).toBe('notes/Test.md');
+    expect(resolveVaultPath('nested/Test', 'Sources/Notes', 'md')).toBe('Sources/Notes/nested/Test.md');
     for (const path of ['../outside', '/.obsidian/data', 'a/../../b', 'C:\\data', 'a//b']) expect(() => resolveVaultPath(path)).toThrow();
     expect(resolveVaultPath('CON/a:b?c', '', 'md')).toBe('_CON/a-b-c.md');
     const templates = new Templates(new MemoryVault());

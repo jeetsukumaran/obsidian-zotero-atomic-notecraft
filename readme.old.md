@@ -6,9 +6,9 @@ Obsidian desktop workbenches for browsing Zotero References, Child notes, Attach
 
 A **Reference** is any live top-level item in Zotero, including a bibliographic record, a standalone attachment, or a standalone Zotero note. It may have no children. Annotation and child-note ownership resolves to this top-level item, directly or through attachments.
 
-A **Bibliographic note** is the Obsidian metadata page for a Reference. It serves as an anchor for other notes to link to. An **Annotation note** represents an individual Zotero annotation. A **Comment note** represents a separate Zotero child-note item. Positioned Zotero note annotations and annotation-comment text remain part of Annotations; text stored in an attachment’s `note` field remains part of that attachment. Standalone Zotero notes remain References. The default annotation-to-bibliographic-note link property is `reference-bibliographic-note`; the reverse link list is `reference-annotations`. Comment notes use the same forward link and `reference-comments` for their reverse links.
+A **Citation note** is the Obsidian metadata page for a Reference. It serves as an anchor for other notes to link to. An **Annotation note** represents an individual Zotero annotation. A **Comment note** represents a separate Zotero child-note item. Positioned Zotero note annotations and annotation-comment text remain part of Annotations; text stored in an attachment’s `note` field remains part of that attachment. Standalone Zotero notes remain References. The default annotation-to-citation-note link property is `reference-citation-note`; the reverse link list is `reference-annotations`. Comment notes use the same forward link and `reference-comments` for their reverse links.
 
-Templates use `reference.*` for Zotero record data and `bibliographicNote.*` for the generated metadata page. “Source” is reserved for other meanings, such as template text, metadata inputs, and connection providers.
+Templates use `reference.*` for Zotero record data and `citationNote.*` for the generated metadata page. “Source” is reserved for other meanings, such as template text, metadata inputs, and connection providers.
 
 ## Install
 
@@ -51,11 +51,12 @@ The main page starts with **Connection**, **Test connection**, and **Template va
 | Workbenches | Attachments workbench | Attachment columns, sorting, search, and remembered file-renaming choice |
 | Workbenches | Annotations workbench | Annotation opening behavior, grouping, display columns, hidden search fields, and the shared bulk-opening threshold |
 | Workbenches | Tags workbench | Tag columns and default virtual grouping and conflation templates |
-| Notes | Bibliographic notes | Configure Obsidian notes generated from Zotero references |
+| Notes | Citation notes | Configure Obsidian notes generated from Zotero references |
 | Notes | Comment notes | Configure Obsidian notes generated from Zotero child notes |
+| Notes | Compilation base folder | Shared default folder for aggregate Annotation and Comment notes: `Sources/Compilations` |
 | Notes | Annotation notes | Configure Obsidian notes generated from Zotero annotations |
 
-**Child notes** names the Zotero items being viewed; **Comment notes** names the generated Obsidian notes. Each note subpage provides its destinations, templates, properties, and metadata controls. Annotation notes also contains Images and attachments and Backlinks from bibliographic notes.
+**Child notes** names the Zotero items being viewed; **Comment notes** names the generated Obsidian notes. Each note subpage provides its destinations, templates, properties, and metadata controls. Annotation notes also contains Images and attachments and Backlinks from citation notes.
 
 Use Obsidian's settings search to locate a setting across pages, or the native back navigation to return. Ordinary controls save on change. Templates, columns, properties, and tag rules open in editors with **Save** and **Cancel**. Cancel, Escape, and closing an editor discard its draft. **Restore defaults** inside a template editor changes the draft; press **Save** to apply it. Lists and property tables provide Add, Edit, Copy, Move up, Move down, and Delete actions. Property types control value conversion; other template inputs compose text.
 
@@ -112,8 +113,8 @@ its library and identifier, its associated Reference title, author/year, Referen
 ID and citation key, followed by **Zotero**, **Obsidian**, and **Workbenches**
 navigation. Child notes and Attachments show their Reference in this card above
 their content. Annotation and Comment notes have direct opening controls alongside
-the bibliographic note. Tags use their name and library as identity and link to
-their associated References and bibliographic notes. Tag counts and associated
+the citation note. Tags use their name and library as identity and link to
+their associated References and citation notes. Tag counts and associated
 Reference IDs appear below the card. Record-specific content follows in labelled
 sections, with additional **Fields** in a disclosure at the bottom.
 
@@ -204,7 +205,7 @@ Annotations default to **Column: Order**, **Ascending**, following document posi
 
 Every workbench has a **Refresh** button. The sorting rules in this paragraph apply to the four record workbenches; Tags preserves its tab’s header sort and column widths across filtering and refresh. The **Refresh all Zotero workbenches** command also reloads the shared catalog and updates all open workbenches. Opening a standalone workbench or using **Refresh** applies its default sort. Click a column header to change the current table order; filtering retains that choice until refresh. Automatic refresh after title updates preserves the current sort, column widths, and scroll position. Header sort choices are not saved across reopening. Each embedded child table starts with the default sort for its workbench type. Clicking its headers overrides that sort for the current Reference and child type within this view, including after refresh; other child tables and newly opened views retain their own choices or defaults.
 
-The four record workbenches share the scope sidebar, search controls, field filters, flags, mouse selection, action targets, catalog refresh, and operation lock. Each tab keeps its own filters, flags, and bounded pool. Reference search returns matching reference rows; annotation-text search returns parents with a matching child annotation. A phrase or set of words must match one annotation. Native Zotero search also supports references without annotations. Click a row to preview its citation, abstract, tags, and fields; double-click to open its bibliographic note.
+The four record workbenches share the scope sidebar, search controls, field filters, flags, mouse selection, action targets, catalog refresh, and operation lock. Each tab keeps its own filters, flags, and bounded pool. Reference search returns matching reference rows; annotation-text search returns parents with a matching child annotation. A phrase or set of words must match one annotation. Native Zotero search also supports references without annotations. Click a row to preview its citation, abstract, tags, and fields; double-click to open its citation note.
 
 Opening references prepares only the reference table. APA citation fields are formatted and cached when a preview, template, export, or search requests them. The default columns and reference searches do not format the entire library. Citation-based field filters and custom searches calculate their citation values in a background worker; a first search across the whole library can take longer than subsequent searches. Configured columns or hidden search templates that include APA citations calculate those values while preparing the table.
 
@@ -213,8 +214,8 @@ Actions and row context menus provide:
 | Action | Result |
 | --- | --- |
 | Flag / Unflag | Change flags for the captured target references. |
-| Bibliographic notes › Open bibliographic notes | Open configured bibliographic-note destinations. Missing notes prompt for creation unless automatic creation is enabled; existing notes keep their contents. |
-| Bibliographic notes › Generate bibliographic notes | Regenerate bibliographic-note bodies and configured properties using Bibliographic notes settings. |
+| Citation notes › Open citation notes | Open configured citation-note destinations. Missing notes prompt for creation unless automatic creation is enabled; existing notes keep their contents. |
+| Citation notes › Generate citation notes | Regenerate citation-note bodies and configured properties using Citation notes settings. |
 | Associated comment notes / Associated annotation notes | Open or generate notes for the associated records, with the same operations as their focal workbenches. |
 | Citations and bibliography › Copy Pandoc / LaTeX citations | Copy one combined citation, such as `[@lovelace2024; @NOANNOT1]` or `\cite{lovelace2024,NOANNOT1}`. |
 | Citations and bibliography › Copy BibTeX / APA bibliography | Copy BibTeX entries or a plain-text APA 7 bibliography. |
@@ -233,7 +234,7 @@ Reference Zotero operations use the same authorization and version checks as ann
 
 Zotero note items have no editable title field, so title-editing actions are disabled when a standalone note is selected.
 
-Tag changes and deletion use review/results dialogs. Tag assignment affects the selected References; rename/delete dialogs also offer all items in their libraries. **Delete references in Zotero** permanently erases the selected records and their child notes, attachments, annotations, and managed attachment files. Its review states these consequences before confirmation. Generated Obsidian notes remain in the vault. The bulk-opening threshold under **Annotations workbench** also applies to bibliographic notes and Zotero opening actions.
+Tag changes and deletion use review/results dialogs. Tag assignment affects the selected References; rename/delete dialogs also offer all items in their libraries. **Delete references in Zotero** permanently erases the selected records and their child notes, attachments, annotations, and managed attachment files. Its review states these consequences before confirmation. Generated Obsidian notes remain in the vault. The bulk-opening threshold under **Annotations workbench** also applies to citation notes and Zotero opening actions.
 
 ## Child notes workbench
 
@@ -250,15 +251,15 @@ have independent Compact view toggles, retained while their parent view is open.
 
 Click a row to preview its formatted content and locally available embedded images. Double-click opens its generated Comment note, prompting to create missing notes unless automatic creation is enabled. Existing notes open without regeneration. The toolbar and row menus offer individual note generation, clipboard Markdown, aggregate Markdown, HTML, slides, PDF, PDF slides, CSV, and JSON. Exports capture the selected rows in table order. CSV/JSON let you choose displayed or other fields. Existing export files are never overwritten.
 
-Configure output under **Comment notes**. The default path is `References/Comments/<library identity>/<item key>.md`; title changes therefore do not move files. `comment.title` and `comment.vaultNotePath` are derived from independent Liquid templates. `comment.note` contains native HTML in table contexts and converted Markdown during generation. Formatting, math, links, citation text, and locally available embedded images are retained where supported. This is one-way conversion; it does not round-trip editable Zotero citations. Images are resolved by their library and owning note, and are not downloaded implicitly. Clipboard and standalone document exports embed images directly. The image-import switch and missing-image policy are shared with annotation generation.
+Configure output under **Comment notes**. The default path is `Sources/Notes/<source-key>/<source-key>--YYYYMMDDHHmmss__<title>.md`. The source key is the Reference citation key, falling back to its Zotero item key. The timestamp is the child note creation time in the device's local timezone; an empty title omits the `__<title>` suffix. Changing the title changes the generated destination. `comment.title` and `comment.vaultNotePath` are derived from independent Liquid templates. `comment.note` contains native HTML in table contexts and converted Markdown during generation. Formatting, math, links, citation text, and locally available embedded images are retained where supported. This is one-way conversion; it does not round-trip editable Zotero citations. Images are resolved by their library and owning note, and are not downloaded implicitly. Clipboard and standalone document exports embed images directly. The image-import switch and missing-image policy are shared with annotation generation.
 
-Explicit regeneration replaces the Comment note body. **Preserve unmanaged fields** optionally retains extra YAML fields. Comment tag and collection profiles use the shared property and linked-note services. Native Comment tags stay separate from Reference tags; combined tags are available as `comment.tagsCombined`. Workbench tag views respect global filters. The Zotero tag editor reads native tags from the selected records’ libraries. The default forward property is `reference-bibliographic-note`. Successful generation appends `reference-comments` backlinks to existing bibliographic notes while preserving their bodies; the generation dialog can also generate corresponding bibliographic notes. Generated notes are located by their configured paths, without moved-file tracking.
+Explicit regeneration replaces the Comment note body. **Preserve unmanaged fields** optionally retains extra YAML fields. Comment tag and collection profiles use the shared property and linked-note services. Native Comment tags stay separate from Reference tags; combined tags are available as `comment.tagsCombined`. Workbench tag views respect global filters. The Zotero tag editor reads native tags from the selected records’ libraries. The default forward property is `reference-citation-note`. Successful generation appends `reference-comments` backlinks to existing citation notes while preserving their bodies; the generation dialog can also generate corresponding citation notes. Generated notes are located by their configured paths, without moved-file tracking.
 
-Text search defaults to the current Comment’s content. Query filters support `note:research`, `comment:research`, and `reference:(author:Darwin)`. A nested `reference:(note:research)` still tests the current Comment, so a sibling’s matching text cannot qualify this row. Native Zotero search is available as an explicit Reference search. Note operations are grouped under **Comment notes**, with **Associated bibliographic notes** and **Associated annotation notes** alongside. **Zotero › Edit fields…** edits the native note HTML. Tags and deletion use the shared reviewed-write flow.
+Text search defaults to the current Comment’s content. Query filters support `note:research`, `comment:research`, and `reference:(author:Darwin)`. A nested `reference:(note:research)` still tests the current Comment, so a sibling’s matching text cannot qualify this row. Native Zotero search is available as an explicit Reference search. Note operations are grouped under **Comment notes**, with **Associated citation notes** and **Associated annotation notes** alongside. **Zotero › Edit fields…** edits the native note HTML. Tags and deletion use the shared reviewed-write flow.
 
 ## Attachments workbench
 
-**Open Zotero attachments workbench** and its **in new window** variant show child and standalone attachments, including local files and URL attachments. Embedded note images are assets rather than rows. Missing files remain visible. Click for metadata, local availability, attachment-note text, associated Reference and bibliographic-note links, and associated Annotations. Menus also navigate to the associated Child notes and References workbenches, and provide associated bibliographic, annotation, and comment note submenus.
+**Open Zotero attachments workbench** and its **in new window** variant show child and standalone attachments, including local files and URL attachments. Embedded note images are assets rather than rows. Missing files remain visible. Click for metadata, local availability, attachment-note text, associated Reference and citation-note links, and associated Annotations. Menus also navigate to the associated Child notes and References workbenches, and provide associated citation, annotation, and comment note submenus.
 
 The **Files and links** submenu groups system opening, URLs, and copying original files. Double-click opens files through Zotero’s handler. URL-only attachments select their item in Zotero; **Open attachment URLs** opens HTTP(S) URLs explicitly. **Open files with system application** is separate. **Copy original files** copies available local files to the chosen directory without overwriting existing files and reports per-item failures while continuing the batch. It does not download, relink, repair, or package multi-file HTML snapshots. Already standalone HTML snapshots copy normally. CSV and JSON exports contain chosen metadata fields. Associated annotation notes can be opened or generated from the attachment menu; other annotation document exports are available in the Annotations workbench. No separate Obsidian Attachment-note type is generated.
 
@@ -283,7 +284,7 @@ workbenches. References in separate libraries remain distinct.
 
 The second toolbar row places a single **Expand all** / **Collapse all** icon after the flag controls. It expands or collapses child records in References and Tags, and reference groups in Child notes, Attachments, and Annotations when grouped. It offers Collapse all when every filtered group or child-record section is open, and Expand all otherwise. It is disabled when nothing can expand. In **By reference** view, **Groups…** also offers **Collapse all**, **Expand all**, and **Invert collapsed groups**. These change presentation for every filtered reference group, including groups outside the viewport, while preserving flags, mouse selection, and action targets.
 
-Text is clipped by default. Rows grow to fit image thumbnails or columns with **Wrap text** enabled. Click a row, or focus it and press Enter, to see the full highlight, comment, reference, tags, fields, and available annotation image on the right. The shared identity card shows the annotation ID and its Reference title, author/year, ID, and citation key. **Open annotation in Zotero** opens the highlighted location; **Open Reference in Zotero** selects its Reference. **Open Annotation note** and **Open bibliographic note** open the local notes, using the existing creation prompts when a note is missing. For a standalone attachment, the reference is the attachment itself. Horizontal scrolling exposes additional columns.
+Text is clipped by default. Rows grow to fit image thumbnails or columns with **Wrap text** enabled. Click a row, or focus it and press Enter, to see the full highlight, comment, reference, tags, fields, and available annotation image on the right. The shared identity card shows the annotation ID and its Reference title, author/year, ID, and citation key. **Open annotation in Zotero** opens the highlighted location; **Open Reference in Zotero** selects its Reference. **Open Annotation note** and **Open citation note** open the local notes, using the existing creation prompts when a note is missing. For a standalone attachment, the reference is the attachment itself. Horizontal scrolling exposes additional columns.
 
 **Flags** and **mouse selection** are independent. Every annotation starts unflagged; click its flag icon to toggle it. The **Flags…** menu offers **Flag all**, **Unflag all**, and **Invert flags** for the currently filtered rows, including rows beyond the scroll viewport. Rows excluded by filters retain their flags. Newly loaded annotations start unflagged.
 
@@ -462,12 +463,12 @@ Context menus and **Actions…** use the same note groups in each workbench:
 
 | Workbench | Note submenus |
 | --- | --- |
-| References | Bibliographic notes; Associated comment notes; Associated annotation notes |
-| Child notes | Comment notes; Associated bibliographic notes; Associated annotation notes |
-| Attachments | Associated bibliographic notes; Associated annotation notes; Associated comment notes |
-| Annotations | Annotation notes; Associated bibliographic notes |
+| References | Citation notes; Associated comment notes; Associated annotation notes |
+| Child notes | Comment notes; Associated citation notes; Associated annotation notes |
+| Attachments | Associated citation notes; Associated annotation notes; Associated comment notes |
+| Annotations | Annotation notes; Associated citation notes |
 
-Each note submenu contains its opening and generation operations; annotation and comment submenus also include aggregate and clipboard generation. Bibliographic notes resolve distinct associated References, including standalone attachments and notes. An attachment selection limits associated annotations to those attachments. Child notes resolve annotations through their References. Associated comment notes include child notes under the same References, including notes under their attachments. Empty associations disable the submenu. Navigation lives under **Open Zotero workbench for ›**, with **Selected References / Child notes / Attachments / Annotations**, the applicable **Associated** record types, and **Reopen this workbench with selection**. Embedded workbenches offer opening in a new tab.
+Each note submenu contains its opening and generation operations; annotation and comment submenus also include aggregate and clipboard generation. Citation notes resolve distinct associated References, including standalone attachments and notes. An attachment selection limits associated annotations to those attachments. Child notes resolve annotations through their References. Associated comment notes include child notes under the same References, including notes under their attachments. Empty associations disable the submenu. Navigation lives under **Open Zotero workbench for ›**, with **Selected References / Child notes / Attachments / Annotations**, the applicable **Associated** record types, and **Reopen this workbench with selection**. Embedded workbenches offer opening in a new tab.
 
 Every **Zotero ›** submenu begins with **Edit fields…** and **Edit tags…**, followed by record-specific actions such as title editing, title casing, opening/selecting items, and deletion. Attachment opening through Zotero is in this submenu. References group copying and exports under **Citations and bibliography**. Attachments group system opening, URLs, and file copying under **Files and links**.
 
@@ -477,7 +478,7 @@ Every **Zotero ›** submenu begins with **Edit fields…** and **Edit tags…**
 | Annotation notes › Generate atomic annotation notes | One note per annotation using configured templates; existing notes at those paths are regenerated. |
 | Annotation notes › Generate aggregate annotations note | One Markdown note containing rendered annotation bodies and assets. |
 | Annotation notes › Generate annotation notes to clipboard | Copy rendered Markdown and YAML properties in view order without writing files. |
-| Associated bibliographic notes › Generate bibliographic notes | One note per distinct parent reference of the target annotations, using Bibliographic notes settings. |
+| Associated citation notes › Generate citation notes | One note per distinct parent reference of the target annotations, using Citation notes settings. |
 | Export annotations to file… | PDF, HTML, RevealJS slides, PDF slides, CSV, or JSON, with editable filename and directory. |
 | Zotero › Edit fields… | Edit shared fields on the selected Zotero records, with a before/after review. |
 | Zotero › Edit tags… | Assign, unassign, create, rename, and delete tags in one editor. |
@@ -509,7 +510,7 @@ CSV and JSON default to the displayed data columns in column order. The flag con
 
 **Review changes** shows every affected item and its before/after values. **Apply changes** writes to Zotero using the existing authorization, version checks, and batching. Canceling the editor or review leaves Zotero unchanged. **Reset changes** discards the tag draft. Completed writes refresh the workbenches; stale or uncertain writes are reported instead of being silently retried.
 
-**Generate bibliographic notes** uses the current action target or mouse selection and counts shared parent references once, including annotations from different attachments. For annotations on standalone attachments, the attachment itself is the reference and can receive a bibliographic note. The dialog shows the reference count and allows a base-directory override and preservation of unmanaged properties. Settings are captured when the dialog opens. Existing bodies and configured properties are regenerated; notes at old paths remain unchanged. Conflicting bibliographic-note destinations are reported before either note is written.
+**Generate citation notes** uses the current action target or mouse selection and counts shared parent references once, including annotations from different attachments. For annotations on standalone attachments, the attachment itself is the reference and can receive a citation note. The dialog shows the reference count and allows a base-directory override and preservation of unmanaged properties. Settings are captured when the dialog opens. Existing bodies and configured properties are regenerated; notes at old paths remain unchanged. Conflicting citation-note destinations are reported before either note is written.
 
 ### Find and replace Zotero tags
 
@@ -640,11 +641,13 @@ Template fields include `tag.name`, `tag.names`, `tag.color`, `tag.library`, `ta
 
 Rename preserves a tag’s color when the local API supports tag-color settings. A color choice appears only when differently colored tags merge into the same name in one library; choose one of those colors or clear the resulting color in the preview. Set and Clear affect library tag colors, with Zotero’s limit of nine colored names per library, and read no item records. When the running Zotero instance lacks the tag-color endpoint, Set/Clear report that limitation immediately. Rename/delete remain available for assignments and explicitly leave color settings unchanged; unavailable colors are not displayed as known uncolored tags. Assignments and colors are separate requests: version changes, cancellation, or failures stop remaining writes and report completed and unconfirmed changes without replaying uncertain requests.
 
-**Open Zotero workbench for** opens bounded subsets of selected tags, directly assigned records, or associated owning References. Clearing filters and refreshing cannot enlarge a bounded tag pool. Associated note submenus open or generate bibliographic notes for owning References and comment/annotation notes for directly tagged records. Tag-level rename/delete remain library-wide even from a bounded tab; record actions inside an expanded table retain that record workbench’s own scope.
+**Open Zotero workbench for** opens bounded subsets of selected tags, directly assigned records, or associated owning References. Clearing filters and refreshing cannot enlarge a bounded tag pool. Associated note submenus open or generate citation notes for owning References and comment/annotation notes for directly tagged records. Tag-level rename/delete remain library-wide even from a bounded tab; record actions inside an expanded table retain that record workbench’s own scope.
 
 ## Paths
 
-The annotation base folder defaults to `References/Annotations` and resolves from the vault root. It can itself be a Liquid template. A per-export override replaces that template for the operation. Use `/` as the base to export at the vault root.
+The annotation base folder defaults to `Sources/Notes` and resolves from the vault root. It can itself be a Liquid template. A per-export override replaces that template for the operation. Use `/` as the base to export at the vault root.
+
+Aggregate Annotation and Comment notes start in `Sources/Compilations`, controlled by **Compilation base folder**, and their generation dialogs allow destination changes.
 
 Saved folder settings are used as configured. Changing the base folder or filename template changes the destination for the next export; previous files remain at their old paths.
 
@@ -653,16 +656,15 @@ For existing saved settings, replace `annotation.sequence` with `annotation.anno
 The filename template defaults to:
 
 ```liquid
-{% assign filenameKey = reference.citationKey | default: reference.creators.raw.first.lastName | default: reference.creators.raw.first.name | default: reference.key | default: attachment.key %}
-{% assign directoryKey = reference.citationKey | default: reference.key | default: attachment.key %}
-{{ directoryKey | slice: 0, 1 | upcase | sanitizeFilepath }}/{{ directoryKey | sanitizeFilepath }}/{{ filenameKey | sanitizeFilepath }}--{{ annotation.annotationSortIndex }}--{{ annotation.heading | sanitizeFilepath }}
+{% assign sourceKey = reference.citationKey | default: reference.key %}
+{{ sourceKey | sanitizeFilepath }}/{{ sourceKey | sanitizeFilepath }}__{{ zt.attachmentKey | sanitizeFilepath }}__{{ annotation.annotationSortIndex }}__{{ annotation.heading | sanitizeFilepath }}
 ```
 
-The directories use the citation key, falling back to the Zotero reference key. For a standalone attachment, that is the attachment key. The first directory is that key's uppercase initial; the second is the full key. For example, a citation key of `lovelace2024` places notes under `References/Annotations/L/lovelace2024/`.
+The source key is the citation key, falling back to the top-level Zotero Reference key. For a standalone attachment, that is the attachment key. For example, `lovelace2024` places all three primary note types under `Sources/Notes/lovelace2024/`.
 
-The filename prefix uses the resolved citation key, then the first creator's surname or single name, then the reference key, then the attachment key. These fallbacks are written in the path template; they do not populate `reference.citationKey`.
+The annotation filename repeats the source key, then includes the containing attachment key, native sort index, and heading, separated by double underscores. The parent-key fallback does not populate `reference.citationKey`.
 
-The native `annotation.annotationSortIndex` between citation key and heading orders notes by their position in the attachment. The template value is preserved exactly as supplied by Zotero. Filename sanitization replaces its `|` separators with `-`: for example, `00012|000001|00420` becomes `00012-000001-00420`. The plugin does not renumber annotations when the action targets or other annotations change.
+The native `annotation.annotationSortIndex` between attachment key and heading orders notes by their position in the attachment. The template value is preserved exactly as supplied by Zotero. Filename sanitization replaces its `|` separators with `-`: for example, `00012|000001|00420` becomes `00012-000001-00420`. The plugin does not renumber annotations when the action targets or other annotations change.
 
 **Heading template** controls `annotation.heading`. The default uses highlighted text, then the comment, removes HTML and repeated whitespace, and clips to 120 characters. If both are empty, it uses `Page <label> · Annotation <annotationSortIndex>` (or `Annotation <annotationSortIndex>` without a page), using Zotero’s native text sort key. The page label takes precedence over the position’s one-based page. Full Liquid, including vault includes, is supported. The heading is resolved when needed by another template; the default filename applies `sanitizeFilepath` to the citation key and heading, limiting each to 80 UTF-8 bytes by default.
 
@@ -671,14 +673,14 @@ Relative note and asset paths resolve under the rendered annotation base. Prefix
 The secondary-asset path defaults to the `_assets` folder beneath the resolved annotation base, with generated filenames:
 
 ```liquid
-{% assign filenameKey = reference.citationKey | default: reference.creators.raw.first.lastName | default: reference.creators.raw.first.name | default: reference.key | default: attachment.key %}
-/{{ annotationsBase }}/_assets/{{ filenameKey | sanitizeFilepath }}-{{ annotation.key }}-{{ asset.key }}
+{% assign sourceKey = reference.citationKey | default: reference.key %}
+/{{ annotationsBase }}/_assets/{{ sourceKey | sanitizeFilepath }}-{{ annotation.key }}-{{ asset.key }}
 ```
 
 The asset extension is appended automatically. For example:
 
 ```text
-References/Annotations/_assets/lovelace2024-ANNOT002-image.png
+Sources/Notes/_assets/lovelace2024-ANNOT002-image.png
 ```
 
 `asset.key` is `image` for the annotation's cached PNG, or the Zotero attachment key for a copied original attachment. `asset.kind` is `image` or `attachment`; `asset.extension` contains the extension without a dot. `annotationsBase` is the resolved base for the current export, including an override.
@@ -687,32 +689,32 @@ References/Annotations/_assets/lovelace2024-ANNOT002-image.png
 
 The plugin sanitizes filename components and rejects paths that traverse parent folders or address hidden folders. It never interprets `/` as the operating-system root. The Zotero data-directory setting is the separate, explicit filesystem path used to read Zotero's files.
 
-## Bibliographic notes
+## Citation notes
 
-Annotation-note generation dialogs include **Create or update corresponding bibliographic notes**, initially off. The toggle, both link options, and their property names remember your last choices for this vault on this device, including after canceling a dialog or reloading the plugin. Changes are saved immediately and shared across the creation dialogs; automatic creation of missing annotation notes uses the same choices. It is available when generating atomic notes and creating missing annotation notes before opening them. Enabling it shows the number of distinct bibliographic notes, including new and existing files. **View bibliographic note details** opens a table with a compact, heading-free status column, **Key**, **Citation**, **Parent directory**, and **Filename**. The indicator shows `+` for a new file to create or `↻` for an existing file to update, with a legend and tooltips. The compact **Key** column shows `reference.citationKey`, falling back to the Zotero item key (`reference.key`). **Citation** shows `reference.citation.apaLong`. Annotation-note and bibliographic-note metadata link profiles can share the same linked note; both exports apply their configured properties and append unique backlinks while preserving its body. Bibliographic-note destinations use the captured bibliographic-note settings; the annotation base-folder override applies only to annotation notes.
+Annotation-note generation dialogs include **Create or update corresponding citation notes**, initially off. The toggle, both link options, and their property names remember your last choices for this vault on this device, including after canceling a dialog or reloading the plugin. Changes are saved immediately and shared across the creation dialogs; automatic creation of missing annotation notes uses the same choices. It is available when generating atomic notes and creating missing annotation notes before opening them. Enabling it shows the number of distinct citation notes, including new and existing files. **View citation note details** opens a table with a compact, heading-free status column, **Key**, **Citation**, **Parent directory**, and **Filename**. The indicator shows `+` for a new file to create or `↻` for an existing file to update, with a legend and tooltips. The compact **Key** column shows `reference.citationKey`, falling back to the Zotero item key (`reference.key`). **Citation** shows `reference.citation.apaLong`. Annotation-note and citation-note metadata link profiles can share the same linked note; both exports apply their configured properties and append unique backlinks while preserving its body. Citation-note destinations use the captured citation-note settings; the annotation base-folder override applies only to annotation notes.
 
-The two accompanying options start checked. **Set annotation note property value with link to corresponding bibliographic note** writes a Text property named `reference-bibliographic-note` by default. **Add backlink to annotation note under property** appends to the bibliographic note's `reference-annotations` list by default. Both property names are editable. While bibliographic-note creation is enabled, the first option overrides the selected annotation property mapping; clearing it omits that mapping for the operation. Other configured mappings still apply, and preservation of existing unmanaged fields follows the selected preservation setting.
+The two accompanying options start checked. **Set annotation note property value with link to corresponding citation note** writes a Text property named `reference-citation-note` by default. **Add backlink to annotation note under property** appends to the citation note's `reference-annotations` list by default. Both property names are editable. While citation-note creation is enabled, the first option overrides the selected annotation property mapping; clearing it omits that mapping for the operation. Other configured mappings still apply, and preservation of existing unmanaged fields follows the selected preservation setting.
 
-Set the default under **Annotation notes → Backlinks from bibliographic notes → Default backlink property**. This names the property on each bibliographic note containing links back to its annotation notes. The dedicated subpage separates this setting from annotation-note properties, metadata links, and assets. It starts as `reference-annotations` and accepts literal text or LiquidJS. The editor provides **Save**, **Cancel**, and **Restore defaults**. Changing the setting replaces a backlink choice remembered under the previous default in subsequent dialogs and automatic creation. The dialog remains editable and remembers new overrides while the configured default stays unchanged.
+Set the default under **Annotation notes → Backlinks from citation notes → Default backlink property**. This names the property on each citation note containing links back to its annotation notes. The dedicated subpage separates this setting from annotation-note properties, metadata links, and assets. It starts as `reference-annotations` and accepts literal text or LiquidJS. The editor provides **Save**, **Cancel**, and **Restore defaults**. Changing the setting replaces a backlink choice remembered under the previous default in subsequent dialogs and automatic creation. The dialog remains editable and remembers new overrides while the configured default stays unchanged.
 
-Both the forward-link and bibliographic-note-backlink property names accept literal text or LiquidJS, evaluated separately for each annotation with its annotation and reference variables, resolved note paths, and assets. For example, `reference-annotations-{{ annotation.annotationType | downcase }}` groups highlight and image backlinks under `reference-annotations-highlight` and `reference-annotations-image`. Links accumulate separately under each rendered name. Previously generated properties absent from the current operation follow the bibliographic-note **Preserve unmanaged fields** setting; enable it to retain those properties when exporting a subset of annotations. There is no single current `tag` or `collection` in this dialog or its Settings default; use annotation/reference tag lists when needed. Templates using `tag.name`, such as `reference-annotations{% if tag.name contains "|" %}-{{ tag.name | split: "|" | last | strip }}{% endif %}`, produce tag-specific names in metadata profiles, where a tag is selected. That example renders `reference-annotations` for a corresponding bibliographic note because no current tag is selected. This applies to all generation dialogs and automatic creation of missing annotation notes. Null or blank names silently skip the link property. Other backlink names must be single-line names other than `tags` and must not collide with bibliographic-note properties. Invalid results follow the main **Error handling** setting.
+Both the forward-link and citation-note-backlink property names accept literal text or LiquidJS, evaluated separately for each annotation with its annotation and reference variables, resolved note paths, and assets. For example, `reference-annotations-{{ annotation.annotationType | downcase }}` groups highlight and image backlinks under `reference-annotations-highlight` and `reference-annotations-image`. Links accumulate separately under each rendered name. Previously generated properties absent from the current operation follow the citation-note **Preserve unmanaged fields** setting; enable it to retain those properties when exporting a subset of annotations. There is no single current `tag` or `collection` in this dialog or its Settings default; use annotation/reference tag lists when needed. Templates using `tag.name`, such as `reference-annotations{% if tag.name contains "|" %}-{{ tag.name | split: "|" | last | strip }}{% endif %}`, produce tag-specific names in metadata profiles, where a tag is selected. That example renders `reference-annotations` for a corresponding citation note because no current tag is selected. This applies to all generation dialogs and automatic creation of missing annotation notes. Null or blank names silently skip the link property. Other backlink names must be single-line names other than `tags` and must not collide with citation-note properties. Invalid results follow the main **Error handling** setting.
 
-Each reference receives one bibliographic note per operation, including standalone attachments. Backlinks include only successfully exported annotation notes, use their actual destination paths, retain earlier links, and avoid duplicates. The catalog skips annotations whose top-level reference cannot be resolved. Bibliographic-note bodies and generated properties follow the settings below. A bibliographic-note write failure is reported with the annotation export results; annotation notes already written remain in the vault. Closing a running generation dialog stops further writes after the current write completes.
+Each reference receives one citation note per operation, including standalone attachments. Backlinks include only successfully exported annotation notes, use their actual destination paths, retain earlier links, and avoid duplicates. The catalog skips annotations whose top-level reference cannot be resolved. Citation-note bodies and generated properties follow the settings below. A citation-note write failure is reported with the annotation export results; annotation notes already written remain in the vault. Closing a running generation dialog stops further writes after the current write completes.
 
-Open **Bibliographic notes** in plugin settings to configure these independent defaults:
+Open **Citation notes** in plugin settings to configure these independent defaults:
 
 | Setting | Default |
 | --- | --- |
-| Base directory | `References/Bibliographic notes` |
-| Note filename template | Uppercase first letter of the citation key, falling back to the first author's surname or organization name; filename is the citation key, falling back to the Zotero reference item key, prefixed with `@` unless already present |
+| Base directory | `Sources/Notes` |
+| Note filename template | `<source-key>/@<source-key>.md`, using the citation key or top-level Zotero Reference key |
 | Note title | `{{ reference.citation.apaLong \| default: reference.title \| default: reference.key }}` |
 | Note body | Blank |
 
-For example, `lovelace2024` produces `References/Bibliographic notes/L/@lovelace2024.md`. Without a citation key, a reference by Lovelace with item key `PARENT01` produces `References/Bibliographic notes/L/@PARENT01.md`. If creator information is also missing, the initial comes from the item key. Zotero item keys can repeat across libraries; add `{{ zt.libraryIdentity }}/` to the filename template when generating across such libraries. Destination collisions are reported rather than silently merged.
+For example, `lovelace2024` produces `Sources/Notes/lovelace2024/@lovelace2024.md`. Without a citation key, a reference by Lovelace with item key `PARENT01` produces `Sources/Notes/PARENT01/@PARENT01.md`. Zotero item keys can repeat across libraries; add `{{ zt.libraryIdentity }}/` to the filename template when generating across such libraries. Destination collisions are reported rather than silently merged.
 
-Filename, title, and body editors support inline LiquidJS or a template note in the vault, with independent **Restore defaults** controls. A leading `/` in a filename uses the vault root. The shared maximum filename length from **Annotation notes** also applies to bibliographic-note filenames.
+Filename, title, and body editors support inline LiquidJS or a template note in the vault, with independent **Restore defaults** controls. A leading `/` in a filename uses the vault root. The shared maximum filename length from **Annotation notes** also applies to citation-note filenames.
 
-Three citation fields are available in annotation-note and bibliographic-note templates and in **Template variables**:
+Three citation fields are available in annotation-note and citation-note templates and in **Template variables**:
 
 | Field | Value |
 | --- | --- |
@@ -722,7 +724,7 @@ Three citation fields are available in annotation-note and bibliographic-note te
 
 Citations are plain text, formatted locally with [Citation.js](https://github.com/citation-js/citation-js), its [Zotero adapter](https://github.com/citation-js/plugin-zotero-translation-server), and the [citeproc-js](https://github.com/Juris-M/citeproc-js) CSL processor. The bundled APA style uses English (US). Each reference is formatted independently, so citations do not acquire document-specific disambiguation suffixes such as `2024a`. Missing dates use APA's `n.d.` form. Saved settings using `reference.citation.apa_long`, `.apa_short`, or `.apa` migrate to `.apaLong` or `.apaShort`. Update those names in external template notes as well.
 
-`bibliographicNote.title` is the rendered **Note title** template. Its default uses a formatted citation when available, then the item title, then the Zotero item key. Titleless standalone attachments and notes have empty citation fields and use the key fallback. Missing metadata remains empty; note text is not invented as bibliographic metadata. It is available to filenames, properties, the body, and link profiles. The default `title` property uses the original Zotero item title, `reference.title`; the separate `citation` property holds the full APA reference.
+`citationNote.title` is the rendered **Note title** template. Its default uses a formatted citation when available, then the item title, then the Zotero item key. Titleless standalone attachments and notes have empty citation fields and use the key fallback. Missing metadata remains empty; note text is not invented as bibliographic metadata. It is available to filenames, properties, the body, and link profiles. The default `title` property uses the original Zotero item title, `reference.title`; the separate `citation` property holds the full APA reference.
 
 The **Properties** table starts with these mappings:
 
@@ -740,13 +742,13 @@ The default `keywords` row keeps empty values and stores `[]` when the reference
 
 The body remains blank by default; no heading is inserted automatically. **Preserve unmanaged fields** controls existing frontmatter independently of annotation settings.
 
-**Bibliographic notes → Tag metadata** and **Collections metadata** provide the same link and property profiles as annotation notes, using reference tags and collections. New link profiles use `reference-bibliographic-notes` for backlinks. Link profiles can create linked notes, update their configured properties, and append backlinks to generated bibliographic notes. Property profiles set typed properties directly on bibliographic notes, with a current `tag` or `collection` available to each row. Bibliographic-note profiles do not use annotation tags.
+**Citation notes → Tag metadata** and **Collections metadata** provide the same link and property profiles as annotation notes, using reference tags and collections. New link profiles use `reference-citation-notes` for backlinks. Link profiles can create linked notes, update their configured properties, and append backlinks to generated citation notes. Property profiles set typed properties directly on citation notes, with a current `tag` or `collection` available to each row. Citation-note profiles do not use annotation tags.
 
-Bibliographic-note templates expose `reference`, `collections`, `zt` library/reference identifiers, `raw.reference`, and `reference.tags`. `bibliographicNotesBase` contains the resolved base directory. Annotation, attachment, image, and block-ID values are not part of bibliographic-note rendering.
+Citation-note templates expose `reference`, `collections`, `zt` library/reference identifiers, `raw.reference`, and `reference.tags`. `citationNotesBase` contains the resolved base directory. Annotation, attachment, image, and block-ID values are not part of citation-note rendering.
 
-Use `bibliographicNote.vaultNotePath` for the configured bibliographic-note destination and `annotation.vaultNotePath` for the annotation-note destination. Both are vault-relative paths including `.md`, whether or not the note exists. The bibliographic-note path is available in annotation-note and bibliographic-note templates, workbench column/search templates, and Liquid-enabled configuration inputs. The annotation path is available wherever the annotation context is present. For example, an annotation property or body can link to its bibliographic note with `[[{{ bibliographicNote.vaultNotePath }}]]`. Standalone attachments and standalone Zotero notes also have bibliographic-note destinations.
+Use `citationNote.vaultNotePath` for the configured citation-note destination and `annotation.vaultNotePath` for the annotation-note destination. Both are vault-relative paths including `.md`, whether or not the note exists. The citation-note path is available in annotation-note and citation-note templates, workbench column/search templates, and Liquid-enabled configuration inputs. The annotation path is available wherever the annotation context is present. For example, an annotation property or body can link to its citation note with `[[{{ citationNote.vaultNotePath }}]]`. Standalone attachments and standalone Zotero notes also have citation-note destinations.
 
-Paths use the same filename templates, base directories, sanitization, and length limits as note generation. Generation overrides apply to the note being generated; other contexts use the configured defaults. They are resolved when requested, including inside file templates and includes. A template may depend on a path when the dependency is not circular. For example, a bibliographic-note title can use its path if the filename does not depend on that title. Circular dependencies report the involved fields. Existing notes are not scanned for moved or renamed destinations.
+Paths use the same filename templates, base directories, sanitization, and length limits as note generation. Generation overrides apply to the note being generated; other contexts use the configured defaults. They are resolved when requested, including inside file templates and includes. A template may depend on a path when the dependency is not circular. For example, a citation-note title can use its path if the filename does not depend on that title. Circular dependencies report the involved fields. Existing notes are not scanned for moved or renamed destinations.
 
 ## Template variables
 
@@ -755,7 +757,7 @@ Paths use the same filename templates, base directories, sanitization, and lengt
 | `annotation` | Annotation fields, including native `annotationSortIndex`, plus `highlight`, `comment`, `compiledText`, `heading`, `page`, and tag views described below. |
 | `attachment` | The attachment that contains the annotation. |
 | `reference` | Top-level Zotero item fields with creator, tag, date, collection-name, and citation-key views described below. For a standalone attachment, these are the attachment’s own fields. |
-| `bibliographicNote` | Generated metadata-page values: `.title` and `.vaultNotePath`, resolved from Bibliographic notes settings. |
+| `citationNote` | Generated metadata-page values: `.title` and `.vaultNotePath`, resolved from Citation notes settings. |
 | `collections` | Direct collection memberships of the reference, with their Zotero fields. |
 | `zt.library` | Zotero library `type`, `id`, and `name` when available. |
 | `zt` | Stable identifiers and Zotero links, listed below. |
@@ -776,7 +778,7 @@ The creator and native tag views use `.raw` for native records, `.string` for na
 | `annotation.tags` | Annotation tags. |
 | `annotation.tagsCombined` | Combined native reference and annotation tags: reference tags followed by annotation tags, deduplicated by name; `.raw` keeps the first source record for each name. |
 
-The default body embeds an available image before the annotation comment. Use `{{ annotation.image | image_embed }}` for an image embed, or `{{ annotation.image | image_embed: 160 }}` to display it at 160 px wide with proportional height. The width must be a positive integer. Both forms return empty text for a `nil` image. Thumbnail display uses the same imported image file. `annotation.image.path` exposes its resolved vault destination; existing loops over `assets` continue to work. The default annotation base is `References/Annotations`, with images in `References/Annotations/_assets`. Saved custom paths and body templates are preserved.
+The default body embeds an available image before the annotation comment. Use `{{ annotation.image | image_embed }}` for an image embed, or `{{ annotation.image | image_embed: 160 }}` to display it at 160 px wide with proportional height. The width must be a positive integer. Both forms return empty text for a `nil` image. Thumbnail display uses the same imported image file. `annotation.image.path` exposes its resolved vault destination; existing loops over `assets` continue to work. The default annotation base is `Sources/Notes`, with images in `Sources/Notes/_assets`. Saved custom paths and body templates are preserved.
 
 `reference.collectionNames` is an array of names. `reference.collections` retains the native collection keys. `annotation.highlight` and `annotation.comment` expose `annotationText` and `annotationComment`; those native field names remain available.
 
@@ -841,7 +843,7 @@ Open **Annotation notes → Body template → Edit** to enter an inline body tem
 
 ## Properties and note bodies
 
-On **Annotation notes → Properties**, the **Note properties** table summarizes each mapping. **Bibliographic notes → Properties** has an independent table. Add or edit a property to enter its **Property name**, **Property type** (Text by default), and **Value** (literal input or a LiquidJS template), then select **Save**. Table controls reorder, copy, and delete mappings. **Restore defaults** replaces that note type's property mappings with the built-in defaults, including their order. **Annotation note links** can also create list properties. There is no automatic metadata export or field-to-property expansion. Reading Zotero or browsing available fields never adds rows or changes these settings.
+On **Annotation notes → Properties**, the **Note properties** table summarizes each mapping. **Citation notes → Properties** has an independent table. Add or edit a property to enter its **Property name**, **Property type** (Text by default), and **Value** (literal input or a LiquidJS template), then select **Save**. Table controls reorder, copy, and delete mappings. **Restore defaults** replaces that note type's property mappings with the built-in defaults, including their order. **Annotation note links** can also create list properties. There is no automatic metadata export or field-to-property expansion. Reading Zotero or browsing available fields never adds rows or changes these settings.
 
 Select **Template variables** on the main plugin settings page, or run **Zotero Atomic Notecraft: Template variables** from the command palette. The existing **Template variables** button under annotation note properties opens the same window. This separate, resizable window stays open while settings and notes remain editable. Repeating the command focuses the existing browser.
 
@@ -849,7 +851,7 @@ The browser shows variable names, types, and short descriptions. Filter by name 
 
 Use `{{ annotation.tagsCombined.string }}` for readable combined tags, `{{ annotation.tagsCombined.list }}` for a list property, or loop over `.raw` to access native tag records. The combined list preserves reference tags first, followed by annotation-only names, and includes each exact name once. It contains only tags retained by global filters.
 
-The **Property type** determines how the value is stored. Both **Property name** and **Value** accept literal input and full LiquidJS templates, including conditions, loops, and includes. For example, `reference-{{ annotation.annotationType }}` produces a different property name for each annotation type. The plugin serializes the final value to YAML and quotes text and links automatically. This also applies to bibliographic-note properties and additional properties on linked notes.
+The **Property type** determines how the value is stored. Both **Property name** and **Value** accept literal input and full LiquidJS templates, including conditions, loops, and includes. For example, `reference-{{ annotation.annotationType }}` produces a different property name for each annotation type. The plugin serializes the final value to YAML and quotes text and links automatically. This also applies to citation-note properties and additional properties on linked notes.
 
 | Property type | Value behavior | Example input |
 | --- | --- | --- |
@@ -875,7 +877,7 @@ The **Policies → Error handling** control applies to template failures, invali
 | Skip on error and warn | Skip the failed addition, log it, and include it in the operation's visible warning report. |
 | Skip on error silently | Skip the failed addition without logging or reporting it. |
 
-Blank/null skips are not errors and do not prompt or warn. Stop decisions leave completed notes in place. A shared decision applies across annotation notes, corresponding bibliographic notes, and linked-note properties within the same operation. Clipboard batches use the same policy and only replace the clipboard after the whole batch finishes.
+Blank/null skips are not errors and do not prompt or warn. Stop decisions leave completed notes in place. A shared decision applies across annotation notes, corresponding citation notes, and linked-note properties within the same operation. Clipboard batches use the same policy and only replace the clipboard after the whole batch finishes.
 
 List values preserve item order, duplicates, punctuation, and the types of template-provided items. Strings such as `"00123"` or `"true"` in a source list stay strings. Commas never split items. Nested lists and objects are rejected; select `.list`, use Liquid's `map` filter, or serialize an individual nested item with `json` if text is intended. Empty source lists stay empty, while an explicitly supplied empty string item stays an item.
 
@@ -908,7 +910,7 @@ The default property rows are:
 | `reference-authors` | `{{ reference.authors.list \| default: reference.creators.list }}` | List |
 | `reference-year` | `{{ reference.date.year }}` | Number |
 | `reference-title` | `{{ reference.title }}` | Text |
-| `reference-bibliographic-note` | `[[{{bibliographicNote.vaultNotePath}}]]` | Text |
+| `reference-citation-note` | `[[{{citationNote.vaultNotePath}}]]` | Text |
 | `title` | `{{ annotation.heading }}` | Text |
 | `annotation-key` | `{{ annotation.key }}` | Text |
 | `annotation-color` | `{{ annotation.annotationColor }}` | Text |
@@ -949,12 +951,12 @@ Custom bodies can include `^{{ zt.blockID }}` at the intended block. For a callo
 
 ## Tag and collection metadata
 
-Both **Annotation notes** and **Bibliographic notes** have separate **Tag metadata** and **Collections metadata** pages. Each page contains two profile lists:
+Both **Annotation notes** and **Citation notes** have separate **Tag metadata** and **Collections metadata** pages. Each page contains two profile lists:
 
 - **Map tags/collections to links to other notes** constructs link lists and optionally creates or updates the linked notes.
-- **Map tags/collections to property values** evaluates property rows once per selected tag or collection on the annotation or bibliographic note itself.
+- **Map tags/collections to property values** evaluates property rows once per selected tag or collection on the annotation or citation note itself.
 
-Both lists offer add, edit, copy, move up/down, and delete. Profiles start empty. **Restore defaults** removes both lists for the selected metadata page; existing notes and other metadata pages are kept. Link profiles are stored under `annotationNoteLinks` or `bibliographicNoteLinks`; property profiles use `annotationMetadataProperties` or `bibliographicNoteMetadataProperties` in `data.json`.
+Both lists offer add, edit, copy, move up/down, and delete. Profiles start empty. **Restore defaults** removes both lists for the selected metadata page; existing notes and other metadata pages are kept. Link profiles are stored under `annotationNoteLinks` or `citationNoteLinks`; property profiles use `annotationMetadataProperties` or `citationNoteMetadataProperties` in `data.json`.
 
 Both profile kinds use the same item-selection controls:
 
@@ -962,7 +964,7 @@ Both profile kinds use the same item-selection controls:
 | --- | --- |
 | Inclusion constraint patterns | One case-sensitive regex per line, without `/` delimiters. If any are supplied, an item must match at least one. Collections match their full paths. |
 | Exclusion patterns | Exclude an item matching any pattern, even if it matches an inclusion pattern. |
-| Tag source | Annotation profiles offer annotation tags, annotation and reference tags, or reference tags. Bibliographic-note profiles use reference tags. |
+| Tag source | Annotation profiles offer annotation tags, annotation and reference tags, or reference tags. Citation-note profiles use reference tags. |
 | Include manual/automatic tags | Manual tags are enabled by default; automatic tags are disabled. Missing tag types count as manual. These controls do not appear for collections. |
 
 A property profile has a name and a property table with **Property**, **Value**, **Type**, **Empty value**, and row actions. Names and values can use `tag.name` and `tag.type`, or `collection.name` and `collection.fullPathName`, plus the standard variables for that note. No outer Liquid loop is needed. For example:
@@ -1059,9 +1061,9 @@ An unmatched tag prompts **Skip** or **Assign type**, with **Apply to all unmatc
 
 **Create linked note if it does not exist**, **Add backlink to annotation in linked note**, and **Update linked note properties below** are independent switches, enabled for new profiles. Existing profiles retain their choices; legacy link-only profiles remain free of linked-note writes. With creation disabled, and for clipboard generation, typed-note links still use the destination prepared by Typed Note Workflows. These operations do not invoke note creation. Template-mode links use the profile’s base directory and path template.
 
-Typed Note Workflows determines the destination in typed-note mode. The profile's template-mode path settings are ignored. There is no competing raw-tag destination or destination chooser. The prepared destination supplies outgoing links, `targetPath`, existing-note lookup, creation, and linked-note updates. Existing notes at that path are reused without changing their type or body. Backlinks point to the actual annotation-note or bibliographic-note path.
+Typed Note Workflows determines the destination in typed-note mode. The profile's template-mode path settings are ignored. There is no competing raw-tag destination or destination chooser. The prepared destination supplies outgoing links, `targetPath`, existing-note lookup, creation, and linked-note updates. Existing notes at that path are reused without changing their type or body. Backlinks point to the actual annotation-note or citation-note path.
 
-Annotation-note generation, bibliographic-note generation, automatic creation, and Markdown/clipboard rendering use the same typed-note resolver. Annotation generation with corresponding bibliographic notes shares one preparation per type and title, so both surfaces use the same destination even when naming rules include dates. Native creation rejects concurrent file collisions. Conflicting types that resolve to one destination are rejected.
+Annotation-note generation, citation-note generation, automatic creation, and Markdown/clipboard rendering use the same typed-note resolver. Annotation generation with corresponding citation notes shares one preparation per type and title, so both surfaces use the same destination even when naming rules include dates. Native creation rejects concurrent file collisions. Conflicting types that resolve to one destination are rejected.
 
 Install and reload updated builds of both plugins. The integration requires Typed Note Workflows API version 1; an unavailable or incompatible API reports an error instead of generating raw-tag links. Previously created raw-tag notes are not moved or deleted. Subsequent generation links to the TNW destination.
 
@@ -1086,7 +1088,7 @@ New linked-note property rows default to List with **Add value if not already li
 
 **Add backlink to annotation in linked note** is enabled by default, with **Backlink property name** set to `reference-annotations`. It operates independently of additional-property updates and adds `[[{{ annotation.vaultNotePath }}]]` only when that exact link is absent, retaining existing list items. A string becomes a one-item list before appending; incompatible values report an error. Turn the switch off to disable backlinks while retaining the configured name. Existing profiles keep their previous backlink names and disabled state. An enabled backlink property cannot also appear in the property mappings.
 
-**Backlink property name** accepts literal text or LiquidJS in both annotation-note and bibliographic-note link profiles, in both **Typed note** and **Template** modes. It renders separately for each selected tag or collection using the same variables as linked-note property values, including `tag.name`, `collection.name`, `name`, `targetPath`, and `targetTitle`. Bibliographic-note profiles use `bibliographicNote.vaultNotePath` for the backlink and default to `reference-bibliographic-notes`.
+**Backlink property name** accepts literal text or LiquidJS in both annotation-note and citation-note link profiles, in both **Typed note** and **Template** modes. It renders separately for each selected tag or collection using the same variables as linked-note property values, including `tag.name`, `collection.name`, `name`, `targetPath`, and `targetTitle`. Citation-note profiles use `citationNote.vaultNotePath` for the backlink and default to `reference-citation-notes`.
 
 For `Concept > Foo bar baz [Expositions]`, preserve the suffix's case with:
 
@@ -1117,7 +1119,7 @@ Creation templates and linked-note property templates receive all standard varia
 | Variable | Value |
 | --- | --- |
 | `annotation.vaultNotePath` | Annotation note's vault-relative destination, including `.md` |
-| `bibliographicNote.vaultNotePath` | Corresponding bibliographic note's vault-relative destination, including `.md` |
+| `citationNote.vaultNotePath` | Corresponding citation note's vault-relative destination, including `.md` |
 | `targetPath` | Linked note's vault-relative path, including `.md` |
 | `targetTitle` | Rendered link title; if blank, the destination filename without `.md` |
 
@@ -1137,8 +1139,8 @@ With the backlink property set to `annotations`, generating two annotations for 
 
 ```yaml
 annotations:
-  - "[[References/Annotations/ANNOT001.md]]"
-  - "[[References/Annotations/ANNOT002.md]]"
+  - "[[Sources/Notes/ANNOT001.md]]"
+  - "[[Sources/Notes/ANNOT002.md]]"
 ```
 
 Repeated generation does not duplicate these backlinks. Multiple profiles and annotations targeting the same note are applied in their processing order: the first applicable creation supplies the body, later enabled updates can replace configured property values, and backlinks accumulate. Renaming annotation paths does not remove old backlinks automatically.
@@ -1230,7 +1232,7 @@ For default sorting checks, add `OBSIDIAN_SORTING_ONLY=1`. These verify document
 
 For a first-open performance check against a library, run `scripts/workbench-startup-smoke.mjs` with `OBSIDIAN_EXECUTABLE` and `ZOTERO_DATABASE` (the absolute path to `zotero.sqlite`). Optional `ZAN_SETTINGS` supplies a settings JSON file. The script uses an isolated vault and the plugin's verified database snapshot reader, measures from the command to usable rows, and saves a CPU profile, screenshot, and stage timings. With default columns it requires zero citation-field reads through table rendering and status counts; it also requires that annotation rows remain unprepared. Configurations that explicitly display citation fields are outside this zero-read check.
 
-For standalone attachment/note membership, Comment-note search, bibliographic-note title fallbacks, and corresponding-note links, add `OBSIDIAN_REFERENCE_MODEL_ONLY=1`.
+For standalone attachment/note membership, Comment-note search, citation-note title fallbacks, and corresponding-note links, add `OBSIDIAN_REFERENCE_MODEL_ONLY=1`.
 
 For Tags workbench checks, run with `OBSIDIAN_TAGS_ONLY=1`. These cover direct counts, embedded tables, numeric filters, virtual grouping/conflation, Set/Clear color, library-wide rename/delete including trash, and bounded tag pools.
 
@@ -1242,7 +1244,7 @@ selections, and batch rename in tabs and popouts. Reviewed writes use fixture
 records and verify that unselected tag names and libraries remain untouched,
 including after editing the pattern and refreshing the rename preview.
 
-For the focused settings checks, add `OBSIDIAN_SETTINGS_ONLY=1`. They cover columns-first section order across all five workbench pages, shared preferences, independent column/search-field restoration, nested note pages and search, independent annotation-note/bibliographic-note settings, properties tables, editor validation and cancellation, failed-save recovery, and layouts in narrow windows. They also generate bibliographic notes through both workbench menus and inspect their paths, frontmatter, and blank bodies.
+For the focused settings checks, add `OBSIDIAN_SETTINGS_ONLY=1`. They cover columns-first section order across all five workbench pages, shared preferences, independent column/search-field restoration, nested note pages and search, independent annotation-note/citation-note settings, properties tables, editor validation and cancellation, failed-save recovery, and layouts in narrow windows. They also generate citation notes through both workbench menus and inspect their paths, frontmatter, and blank bodies.
 
 Use `OBSIDIAN_METADATA_ONLY=1` for metadata property profile editors on all four pages, tag/collection selection controls, rendered names and values, persistence and profile actions, narrow layouts, and operation-wide Stop all/Skip all errors behavior.
 
@@ -1299,7 +1301,7 @@ OBSIDIAN_EXECUTABLE=/path/to/obsidian OBSIDIAN_QUERY_FILTERS_ONLY=1 node scripts
 
 `WorkbenchSession` owns one catalog snapshot, lazy row preparation for each requested workbench kind, refresh publication, and a shared operation lock. `workbench/configuration.ts` defines each view’s identity and settings prefix. `WorkbenchView`, the column renderer, collection navigation, search workers, flags, sorting, and embedded tables are shared.
 
-`workbench/items.ts` projects Comment and Attachment contexts from native records using `referenceOwners`; `projectAnnotationCatalog` and `projectReferenceCatalog` retain their existing responsibilities. Comment and Attachment operations live in `ui/item-operations.ts`, with menus in `ui/item-workbench.ts`. `ui/workbench-preview.ts` renders the shared identity cards, navigation, and record-specific preview sections for all five workbenches and their embedded tables. `ui/workbench-layout.ts` creates both sidebars and their visibility controls; each view saves the collapsed state in its workspace layout. `ui/collection-resizer.ts` manages filter width and redraws the table after panel changes. Comment outputs use `CommentExporter`, sharing `Templates`, destination resolution, property processing, linked notes, and bibliography generation. Attachment file access accepts a native attachment record, including its library, independently of any annotation. `workbench/write-client.ts` owns the endpoint-wide authorization, serialization, pacing, and HTTP 429 waits. `workbench/writes.ts` owns library grouping, batches of 50, review validation, per-item results, and attachment-file cleanup. Every workbench writer uses these modules; user interfaces only report progress and results.
+`workbench/items.ts` projects Comment and Attachment contexts from native records using `referenceOwners`; `projectAnnotationCatalog` and `projectReferenceCatalog` retain their existing responsibilities. Comment and Attachment operations live in `ui/item-operations.ts`, with menus in `ui/item-workbench.ts`. `ui/workbench-preview.ts` renders the shared identity cards, navigation, and record-specific preview sections for all five workbenches and their embedded tables. `ui/workbench-layout.ts` creates both sidebars and their visibility controls; each view saves the collapsed state in its workspace layout. `ui/collection-resizer.ts` manages filter width and redraws the table after panel changes. Comment outputs use `CommentExporter`, sharing `Templates`, destination resolution, property processing, linked notes, and Citation-note generation. Attachment file access accepts a native attachment record, including its library, independently of any annotation. `workbench/write-client.ts` owns the endpoint-wide authorization, serialization, pacing, and HTTP 429 waits. `workbench/writes.ts` owns library grouping, batches of 50, review validation, per-item results, and attachment-file cleanup. Every workbench writer uses these modules; user interfaces only report progress and results.
 
 Annotation-specific settings now use `annotationWorkbench*`; Comment settings use `commentWorkbench*`. These names replace the old annotation-only `workbench*` and display-only `childNoteWorkbench*` settings. This work-in-progress project does not retain compatibility aliases for those settings. General workbench infrastructure keeps general names.
 

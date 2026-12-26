@@ -61,7 +61,7 @@ describe('LiquidJS variable glossary', () => {
     expect(fields.find(field => field.name === 'reference.title')).toEqual({ name: 'reference.title', type: 'Text', description: 'Title of the top-level reference.' });
     for (const name of ['annotation.highlight', 'annotation.compiledText', 'reference.compiledTitleAbstractCollectionNames',
       'annotation.tagsCombined', 'annotation.tagsCombined.raw', 'annotation.tagsCombined.string', 'annotation.tagsCombined.list',
-      'reference.date', 'reference.date.year', 'reference.authors', 'reference.citation.apaLong', 'reference.citation.apaShort', 'reference.citation.bibtex', 'bibliographicNote.vaultNotePath', 'annotation.vaultNotePath', 'attachment.filename', 'zt.itemID', 'zt.blockID',
+      'reference.date', 'reference.date.year', 'reference.authors', 'reference.citation.apaLong', 'reference.citation.apaShort', 'reference.citation.bibtex', 'citationNote.vaultNotePath', 'annotation.vaultNotePath', 'attachment.filename', 'zt.itemID', 'zt.blockID',
       'raw.annotation', 'raw.reference', 'collections', 'annotationsBase', 'assets', 'asset.path', 'document.title', 'document.count']) {
       expect(fields.find(field => field.name === name)?.description).toBeTruthy();
     }

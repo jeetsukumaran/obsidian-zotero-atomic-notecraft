@@ -46,7 +46,11 @@ export async function verifyItemWorkbenches({ page, context, pluginID, vault, ar
   const modal = page.locator('.modal:visible').last();
   await expect(modal).toContainText('Create missing Comment notes');
   await modal.getByRole('button', { name: 'Create and open', exact: true }).click();
-  await expect.poll(async () => readFile(join(vault, 'References/Comments/user-12345/COMMENT1.md'), 'utf8').catch(() => '')).toContain('First **research** question');
+  const [firstPath, secondPath] = await page.evaluate(id => window.app.plugins.plugins[id].session.snapshot.catalog.comments.map(context => {
+    const timestamp = context.comment.dateAdded.replace(/[-:T]/g, '');
+    return `Sources/Notes/lovelace2024/lovelace2024--${timestamp}__${context.comment.title}.md`;
+  }), pluginID);
+  await expect.poll(async () => readFile(join(vault, firstPath), 'utf8').catch(() => '')).toContain('First **research** question');
   await page.waitForFunction(id => !window.app.plugins.plugins[id].session.busy, pluginID);
   await page.evaluate(() => window.app.workspace.setActiveLeaf(window.__commentsLeaf, { focus: true }));
   checks.push('Child notes are full workbenches: separate real-note membership, row-bound query filters, previews, independent flags, clipboard actions, and double-click note generation.');
@@ -58,20 +62,30 @@ export async function verifyItemWorkbenches({ page, context, pluginID, vault, ar
   await page.screenshot({ path: join(artifacts, 'comment-note-generation.png') });
   await modal.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.locator('.modal:visible')).toHaveCount(0);
-  expect(await page.evaluate(() => window.app.vault.getMarkdownFiles().filter(file => file.path.startsWith('References/Comments/')).map(file => file.path).sort()))
-    .toEqual(['References/Comments/user-12345/COMMENT1.md', 'References/Comments/user-12345/COMMENT2.md']);
+  expect(await page.evaluate(() => window.app.vault.getMarkdownFiles().filter(file => file.path.startsWith('Sources/Notes/')).map(file => file.path).sort()))
+    .toEqual([firstPath, secondPath].sort());
   await workbench.getByRole('button', { name: 'Actions…', exact: true }).click();
   await menu('Comment notes').hover(); await menu('Generate aggregate comment note').click();
   await modal.getByRole('button', { name: 'Export', exact: true }).click();
   await expect(modal).toContainText('Save note');
-  await expect(modal.getByLabel('Folder', { exact: true })).toHaveValue('References/Comments');
+  await expect(modal.getByLabel('Folder', { exact: true })).toHaveValue('Sources/Compilations');
   await expect(modal.getByLabel('Filename', { exact: true })).toHaveValue('Zotero export.md');
   await page.screenshot({ path: join(artifacts, 'aggregate-comment-location.png') });
   await modal.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.modal:visible')).toHaveCount(0);
-  const aggregate = await readFile(join(vault, 'References/Comments/Zotero export.md'), 'utf8');
+  const aggregate = await readFile(join(vault, 'Sources/Compilations/Zotero export.md'), 'utf8');
   expect(aggregate).toContain('First **research** question'); expect(aggregate).toContain('Second hypothesis');
   checks.push('Comment generation creates the selected notes and completes directly; aggregate comments retain their separate vault save dialog.');
+
+  workbench = await open('annotations');
+  await workbench.getByRole('button', { name: 'Actions…', exact: true }).click();
+  await menu('Annotation notes').hover(); await menu('Generate aggregate annotations note').click();
+  await expect(modal.getByLabel('Base folder', { exact: true })).toHaveValue('Sources/Compilations');
+  await page.screenshot({ path: join(artifacts, 'aggregate-annotations-location.png') });
+  await modal.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.locator('.modal:visible')).toHaveCount(0);
+  expect(await readFile(join(vault, 'Sources/Compilations/Annotations.md'), 'utf8')).toContain('Diversity depends on isolation.');
+  checks.push('Both aggregate-note actions default to Sources/Compilations and save their document bodies there.');
 
   workbench = await open('attachments');
   await expect(workbench.locator('.zan-workbench-status')).toContainText('3 attachments from 2 references');

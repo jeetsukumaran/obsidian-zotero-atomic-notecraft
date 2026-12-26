@@ -94,18 +94,18 @@ export class ItemOperations {
     const contexts = structuredClone(input);
     const settings = structuredClone(this.owner.settings), exporter = this.exporter(snapshot);
     new SettingsEditor(this.owner.app, 'Generate Comment notes',
-      { base: settings.commentsBase, bibliographicNotes: false, updateOnly: false }, {
+      { base: settings.commentsBase, citationNotes: false, updateOnly: false }, {
         saveLabel: 'Generate', cancellable: true,
         render: (container, draft) => {
           container.createEl('p', { text: `${contexts.length} child notes selected. Regeneration replaces generated note bodies.` });
           textField(container, 'Comment base folder', draft.base, value => { draft.base = value; });
           toggleField(container, 'Update existing notes only', draft.updateOnly, value => { draft.updateOnly = value; });
-          toggleField(container, 'Generate corresponding bibliographic notes', draft.bibliographicNotes, value => { draft.bibliographicNotes = value; });
+          toggleField(container, 'Generate corresponding citation notes', draft.citationNotes, value => { draft.citationNotes = value; });
         },
         save: async (options, signal) => {
           await this.owner.session.run(async () => {
             this.owner.session.assertGlobalFilters(snapshot.settings);
-            const result = await exporter.export(contexts, { baseOverride: options.base, updateOnly: options.updateOnly, bibliographicNotes: options.bibliographicNotes }, signal);
+            const result = await exporter.export(contexts, { baseOverride: options.base, updateOnly: options.updateOnly, citationNotes: options.citationNotes }, signal);
             new Notice(`${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged, ${result.skipped} skipped, ${result.errors.length} failed.`, 8000);
             if (result.errors.length || result.warnings.length) this.owner.report('Comment generation details', [...result.errors, ...result.warnings]);
           });
@@ -158,7 +158,7 @@ export class ItemOperations {
       save: async (options, signal) => {
         const extension = documentExtension(format);
         const path = format === 'markdown'
-          ? await chooseVaultNoteLocation(this.owner.app, settings.commentsBase, `${options.title}.md`, settings.maxFilenameLength)
+          ? await chooseVaultNoteLocation(this.owner.app, settings.compilationsBase, `${options.title}.md`, settings.maxFilenameLength)
           : (await dialog.showSaveDialog({ title: 'Export to file', defaultPath: `${options.title}.${extension}`, filters: [{ name: format, extensions: [extension] }] })).filePath;
         if (!path) return;
         await this.owner.session.run(async () => {

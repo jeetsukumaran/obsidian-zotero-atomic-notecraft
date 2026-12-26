@@ -6,7 +6,7 @@ import { defaultMetadataPropertyProfile, metadataValues } from '../src/metadata'
 import { parseNote } from '../src/note';
 import { defaultNoteLinkMapping } from '../src/note-links';
 import { PropertyProcessing } from '../src/property-processing';
-import { defaultCorrespondingBibliographicNotes, BibliographicNoteExporter } from '../src/bibliographic-notes';
+import { defaultCorrespondingCitationNotes, CitationNoteExporter } from '../src/citation-notes';
 import { Templates } from '../src/templates';
 import type { MetadataPropertyProfile, NoteProperty, PropertyErrorPolicy } from '../src/types';
 import { fixture, MemoryVault } from './fixtures';
@@ -17,7 +17,7 @@ const row = (name: string, template: string, type: NoteProperty['type'] = 'text'
 
 function setup() {
   const settings = defaultSettings(), vault = new MemoryVault();
-  settings.properties = []; settings.bibliographicNoteProperties = [];
+  settings.properties = []; settings.citationNoteProperties = [];
   settings.annotationsBase = 'Annotations'; settings.filenameTemplate = '{{ annotation.key }}';
   const { records, collections } = fixture(settings);
   records[2]!.data.tags = [{ tag: 'topic/first' }, { tag: 'topic/second' }];
@@ -125,10 +125,10 @@ describe('note generation with metadata properties', () => {
       properties: [row('seen-{{ tag.name | replace: "/", "-" }}', '{{ tag.type }}', 'number'), row('all', '{{ tag.name }}', 'list')] };
     const collections: MetadataPropertyProfile = { ...defaultMetadataPropertyProfile('reference-collections'), name: 'Collections',
       properties: [row('all', '{{ collection.fullPathName }}', 'list')] };
-    settings[kind === 'annotation' ? 'annotationMetadataProperties' : 'bibliographicNoteMetadataProperties'] = [tags, collections];
+    settings[kind === 'annotation' ? 'annotationMetadataProperties' : 'citationNoteMetadataProperties'] = [tags, collections];
     const link = { ...defaultNoteLinkMapping(source), propertyName: 'all' };
-    settings[kind === 'annotation' ? 'annotationNoteLinks' : 'bibliographicNoteLinks'] = [link];
-    const exporter = kind === 'annotation' ? new AnnotationExporter(vault, settings, async () => []) : new BibliographicNoteExporter(vault, settings);
+    settings[kind === 'annotation' ? 'annotationNoteLinks' : 'citationNoteLinks'] = [link];
+    const exporter = kind === 'annotation' ? new AnnotationExporter(vault, settings, async () => []) : new CitationNoteExporter(vault, settings);
     const result = await exporter.export([contexts()[0]!]);
     expect(result.errors).toEqual([]);
     const values = await read(vault, result.notes[0]!.path);
@@ -187,26 +187,26 @@ describe('note generation with metadata properties', () => {
     expect(await read(vault, 'Shared.md')).toEqual({ origin: 'collision', good: 'value' });
   });
 
-  it.each(['{{ nil }}', '   '])('skips blank corresponding-bibliographic-note link names: %s', async name => {
+  it.each(['{{ nil }}', '   '])('skips blank corresponding-citation-note link names: %s', async name => {
     const { settings, vault, contexts } = setup();
     settings.propertyErrorPolicy = 'stop';
     const result = await new AnnotationExporter(vault, settings, async () => []).export(contexts(), {
-      correspondingBibliographicNotes: { ...defaultCorrespondingBibliographicNotes(settings), enabled: true, annotationProperty: name, backlinkProperty: name },
+      correspondingCitationNotes: { ...defaultCorrespondingCitationNotes(settings), enabled: true, annotationProperty: name, backlinkProperty: name },
     });
-    expect(result.errors).toEqual([]); expect(result.bibliographicNotes?.created).toBe(1);
-    for (const note of [...result.notes, ...result.bibliographicNotes!.notes]) expect(await read(vault, note.path)).toEqual({});
+    expect(result.errors).toEqual([]); expect(result.citationNotes?.created).toBe(1);
+    for (const note of [...result.notes, ...result.citationNotes!.notes]) expect(await read(vault, note.path)).toEqual({});
   });
 
-  it('renders corresponding-bibliographic-note forward link names for each annotation', async () => {
+  it('renders corresponding-citation-note forward link names for each annotation', async () => {
     const { settings, vault, contexts } = setup();
     settings.propertyErrorPolicy = 'stop';
     const result = await new AnnotationExporter(vault, settings, async () => []).export(contexts(), {
-      correspondingBibliographicNotes: { ...defaultCorrespondingBibliographicNotes(settings), enabled: true,
+      correspondingCitationNotes: { ...defaultCorrespondingCitationNotes(settings), enabled: true,
         annotationProperty: 'parent-{{ annotation.annotationType }}', backlinkProperty: '{{ nil }}' },
     });
     expect(result.errors).toEqual([]);
     for (const [index, note] of result.notes.entries()) {
-      expect(await read(vault, note.path)).toEqual({ [`parent-${contexts()[index]!.annotation.annotationType}`]: `[[${result.bibliographicNotes!.notes[0]!.path}]]` });
+      expect(await read(vault, note.path)).toEqual({ [`parent-${contexts()[index]!.annotation.annotationType}`]: `[[${result.citationNotes!.notes[0]!.path}]]` });
     }
   });
 
@@ -219,23 +219,23 @@ describe('note generation with metadata properties', () => {
     expect(decide).toHaveBeenCalledTimes(policy === 'ask' ? 1 : 0);
   });
 
-  it('shares skip-all across linked and corresponding bibliographic notes, then resets for the next operation', async () => {
+  it('shares skip-all across linked and corresponding citation notes, then resets for the next operation', async () => {
     const { settings, vault, contexts } = setup(); vi.spyOn(console, 'warn').mockImplementation(() => {});
-    settings.propertyErrorPolicy = 'ask'; settings.properties = settings.bibliographicNoteProperties = [row('broken', 'invalid', 'number')];
+    settings.propertyErrorPolicy = 'ask'; settings.properties = settings.citationNoteProperties = [row('broken', 'invalid', 'number')];
     const link = { ...defaultNoteLinkMapping(), propertyName: 'links' }; link.linkedNote.create = true;
     link.linkedNote.properties = [row('broken', 'invalid', 'number')]; settings.annotationNoteLinks = [link];
     const decide = vi.fn(async () => 'skip' as const);
     const exporter = new AnnotationExporter(vault, settings, async () => [], undefined, decide);
-    const options = { correspondingBibliographicNotes: { ...defaultCorrespondingBibliographicNotes(settings), enabled: true } };
+    const options = { correspondingCitationNotes: { ...defaultCorrespondingCitationNotes(settings), enabled: true } };
     const result = await exporter.export(contexts(), options);
-    expect(result.errors).toEqual([]); expect(result.bibliographicNotes?.created).toBe(1); expect(decide).toHaveBeenCalledTimes(1);
+    expect(result.errors).toEqual([]); expect(result.citationNotes?.created).toBe(1); expect(decide).toHaveBeenCalledTimes(1);
     await exporter.export(contexts(), options); expect(decide).toHaveBeenCalledTimes(2);
   });
 
   it('round-trips profiles, blank preferences, and error policy with the same processing defaults for links', () => {
     const { settings } = setup(); settings.propertyErrorPolicy = 'skip-silent';
     settings.annotationNoteLinks = [defaultNoteLinkMapping('reference-collections'), defaultNoteLinkMapping('reference-tags')];
-    settings.bibliographicNoteMetadataProperties = [{ ...defaultMetadataPropertyProfile('reference-tags'), name: 'Tags', properties: [{ ...row('{{ tag.name }}', ''), emptyValue: 'skip' }] }];
+    settings.citationNoteMetadataProperties = [{ ...defaultMetadataPropertyProfile('reference-tags'), name: 'Tags', properties: [{ ...row('{{ tag.name }}', ''), emptyValue: 'skip' }] }];
     expect(loadSettings(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
     expect(loadSettings({}).propertyErrorPolicy).toBe('skip-log');
     expect(loadSettings({}).annotationMetadataProperties).toEqual([]);

@@ -35,7 +35,7 @@ export function metadataValues(mapping: MetadataSelection, context: NoteLinkCont
       .map(collection => ({ collection, name: stringValue(collection.name) }));
   }
   if (mapping.source.startsWith('comment') && !('comment' in context)) throw new Error('Comment metadata requires a Comment note.');
-  if (mapping.source.startsWith('annotation') && !('annotation' in context)) throw new Error('Bibliographic notes require reference tags or reference collections.');
+  if (mapping.source.startsWith('annotation') && !('annotation' in context)) throw new Error('Citation notes require reference tags or reference collections.');
   const annotationTags = 'annotation' in context ? context.annotation.tags.raw : [];
   const commentTags = 'comment' in context ? context.comment.tags.raw : [];
   const tags = mapping.source === 'comment-tags' ? commentTags : mapping.source === 'comment-and-reference-tags' ? [...(context.reference.tags?.raw ?? []), ...commentTags] : mapping.source === 'reference-tags' ? context.reference.tags?.raw ?? [] : mapping.source === 'annotation-tags' ? annotationTags

@@ -3,8 +3,8 @@ import { searchSettings } from './search-settings-smoke.mjs';
 import { verifyReferencesWorkbench } from './references-workbench-smoke.mjs';
 import { verifySettings } from './settings-smoke.mjs';
 import { verifyMetadataProperties } from './metadata-properties-smoke.mjs';
-import { verifyBibliographicNotes } from './bibliographic-notes-smoke.mjs';
-import { verifyCorrespondingBibliographicNotes } from './corresponding-bibliographic-notes-smoke.mjs';
+import { verifyCitationNotes } from './citation-notes-smoke.mjs';
+import { verifyCorrespondingCitationNotes } from './corresponding-citation-notes-smoke.mjs';
 import { verifyWorkbenchSorting } from './workbench-sorting-smoke.mjs';
 import { verifyWorkbenchLists } from './workbench-lists-smoke.mjs';
 import { verifyAnnotationImages } from './annotation-images-smoke.mjs';
@@ -371,13 +371,13 @@ try {
     await writeFile(join(artifacts, 'metadata-properties-smoke.json'), JSON.stringify({ checks, errors }, null, 2));
     console.log(JSON.stringify({ passed: checks.length, checks, artifacts }, null, 2));
   } else if (process.env.OBSIDIAN_SETTINGS_ONLY === '1') {
-    // Settings and corresponding-bibliographic-note scenarios expect fixture annotations in oldest-first order.
+    // Settings and corresponding-citation-note scenarios expect fixture annotations in oldest-first order.
     await page.evaluate(id => { Object.assign(window.app.plugins.plugins[id].settings,
       { annotationWorkbenchDefaultSortField: 'dateAdded', annotationWorkbenchDefaultSortDirection: 'asc' }); }, pluginID);
     await execute('open-annotations-workbench');
     await expect(page.locator('.zan-workbench-status')).toContainText('2 filtered');
-    await verifyBibliographicNotes({ page, pluginID, vault, artifacts, checks });
-    await verifyCorrespondingBibliographicNotes({ page, pluginID, vault, artifacts, checks });
+    await verifyCitationNotes({ page, pluginID, vault, artifacts, checks });
+    await verifyCorrespondingCitationNotes({ page, pluginID, vault, artifacts, checks });
     await verifySettings({ page, context, pluginID, vault, artifacts, checks });
     expect(errors.filter(message => !message.includes('ResizeObserver loop'))).toEqual([]);
     await writeFile(join(artifacts, 'settings-smoke.json'), JSON.stringify({ checks, errors }, null, 2));
@@ -406,7 +406,7 @@ try {
 
   const modal = page.locator('.modal:visible').last();
   await expect(status).toContainText('2 filtered · 0 flagged · 2 unflagged');
-  await verifyBibliographicNotes({ page, pluginID, vault, artifacts, checks });
+  await verifyCitationNotes({ page, pluginID, vault, artifacts, checks });
   await expect(summary).toHaveText('2 annotations from 1 reference shown out of 2 annotations from 1 reference available');
   await expect(summary.locator('strong')).toHaveText('2 annotations from 1 reference');
   await searchSettings(workbench, dialog => expect(dialog.getByLabel('Search target', { exact: true })).toHaveValue('references'));
@@ -828,10 +828,10 @@ try {
   await workbench.getByRole('button', { name: 'Actions…', exact: true }).click();
   const menuLabels = [
     'Flag', 'Unflag',
-    'Annotation notes', 'Associated bibliographic notes', 'Export annotations to file…', 'Open Zotero workbench for', 'Zotero', 'Close workbench',
+    'Annotation notes', 'Associated citation notes', 'Export annotations to file…', 'Open Zotero workbench for', 'Zotero', 'Close workbench',
   ];
   expect(await page.locator('.menu-item-title').allTextContents()).toEqual(['0 annotations · Flagged', ...menuLabels]);
-  expect(await page.locator('.menu-item').filter({ hasText: 'Associated bibliographic notes' }).evaluate(element => element.closest('.menu-group')?.querySelectorAll('.menu-item').length)).toBe(2);
+  expect(await page.locator('.menu-item').filter({ hasText: 'Associated citation notes' }).evaluate(element => element.closest('.menu-group')?.querySelectorAll('.menu-item').length)).toBe(2);
   await expect(page.locator('.menu-item').filter({ has: page.getByText('Open Zotero workbench for', { exact: true }) })).toHaveClass(/is-disabled/);
   await expect(page.locator('.menu-item').filter({ hasText: 'Close workbench' })).not.toHaveClass(/is-disabled/);
   await expect(page.locator('.menu-item').filter({ has: page.getByText('Annotation notes', { exact: true }) })).toHaveClass(/is-disabled/);
@@ -860,7 +860,7 @@ try {
   expect(await page.locator('.menu-item-title').allTextContents()).toEqual(['1 annotation · Mouse-selected', ...menuLabels]);
   await expect(workbench.getByLabel('Action target', { exact: true })).toHaveValue('flagged');
   await page.screenshot({ path: join(artifacts, 'row-context-menu.png') });
-  expect(await page.locator('.menu-item').filter({ hasText: 'Associated bibliographic notes' }).evaluate(element => element.closest('.menu-group')?.querySelectorAll('.menu-item').length)).toBe(2);
+  expect(await page.locator('.menu-item').filter({ hasText: 'Associated citation notes' }).evaluate(element => element.closest('.menu-group')?.querySelectorAll('.menu-item').length)).toBe(2);
   await openZoteroMenu();
   expect(await page.locator('.menu:visible').last().locator('.menu-item-title').allTextContents()).toEqual(zoteroLabels);
   await page.screenshot({ path: join(artifacts, 'row-zotero-submenu.png') });
@@ -1128,7 +1128,7 @@ try {
   const annotationNotePath = generated.find(path => path.includes('00012'));
   const first = await readFile(join(vault, annotationNotePath), 'utf8');
   expect(first).toContain('reference-authors:'); expect(first).toContain('Ada Lovelace'); expect(first).toContain('^zotero-12345-ANNOT001');
-  expect(await readFile(join(vault, 'References/Annotations/_assets/lovelace2024-ANNOT002-image.png'))).toEqual(Buffer.from(png));
+  expect(await readFile(join(vault, 'Sources/Notes/_assets/lovelace2024-ANNOT002-image.png'))).toEqual(Buffer.from(png));
   await action('Generate atomic annotation notes'); await modal.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.locator('.modal:visible')).toHaveCount(0);
   await expect(page.locator('.notice').filter({ hasText: '2 unchanged' }).last()).toBeVisible();
@@ -1146,7 +1146,7 @@ try {
   await modal.getByLabel('Title', { exact: true }).fill('Aggregate');
   await modal.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.locator('.modal:visible')).toHaveCount(0);
-  expect(await readFile(join(vault, 'References/Annotations/Aggregate.md'), 'utf8')).toContain('Diversity depends on isolation.');
+  expect(await readFile(join(vault, 'Sources/Compilations/Aggregate.md'), 'utf8')).toContain('Diversity depends on isolation.');
   const exportDirectory = join(temporary, 'exports');
   for (const [format, title, extension] of [['html', 'Web', 'html'], ['slides', 'Slides', 'html'], ['pdf', 'Printed', 'pdf'], ['pdf-slides', 'PDF Slides', 'pdf']]) {
     await action('Export annotations to file…');
@@ -1418,7 +1418,7 @@ try {
 
   await page.evaluate(async ({ id, data }) => {
     const plugin = window.app.plugins.plugins[id]; plugin.settings.connectionMethod = 'http';
-    plugin.settings.annotationsBase = 'References/Annotations'; plugin.settings.zoteroDataDirectory = data;
+    plugin.settings.annotationsBase = 'Sources/Notes'; plugin.settings.zoteroDataDirectory = data;
     await plugin.saveSettings();
   }, { id: pluginID, data });
 

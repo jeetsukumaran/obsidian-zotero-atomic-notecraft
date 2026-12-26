@@ -185,24 +185,24 @@ export async function verifyReferencesWorkbench({ page, context, pluginID, vault
 
   // Open one missing note through the row interaction; opening an existing file preserves its body.
   await lewis.locator('.tabulator-cell').nth(2).dblclick();
-  await expect(modal).toContainText('Bibliographic notes do not exist');
+  await expect(modal).toContainText('Citation notes do not exist');
   await modal.getByRole('button', { name: 'Create and open', exact: true }).click();
   await expect(page.locator('.zan-modal:visible')).toHaveCount(0);
   await expect.poll(() => page.evaluate(id => window.app.plugins.plugins[id].session.busy, pluginID)).toBe(false);
   const lewisPath = await page.evaluate(() => window.app.vault.getMarkdownFiles().find(file => file.path.endsWith('NOANNOT1.md'))?.path);
   expect(lewisPath).toBeTruthy();
-  await page.evaluate(async path => window.app.vault.modify(window.app.vault.getAbstractFileByPath(path), 'User-owned bibliographic-note body\n'), lewisPath);
+  await page.evaluate(async path => window.app.vault.modify(window.app.vault.getAbstractFileByPath(path), 'User-owned citation-note body\n'), lewisPath);
   await activate(); await lewis.locator('.tabulator-cell').nth(2).dblclick();
   await expect.poll(() => page.evaluate(id => window.app.plugins.plugins[id].session.busy, pluginID)).toBe(false);
-  await expect.poll(() => readFile(join(vault, lewisPath), 'utf8')).toBe('User-owned bibliographic-note body\n');
+  await expect.poll(() => readFile(join(vault, lewisPath), 'utf8')).toBe('User-owned citation-note body\n');
   await activate(); await clearSelection();
-  await action('Generate bibliographic notes');
-  await page.screenshot({ path: join(artifacts, 'bibliographic-note-generation.png') });
+  await action('Generate citation notes');
+  await page.screenshot({ path: join(artifacts, 'citation-note-generation.png') });
   await modal.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.locator('.zan-modal:visible')).toHaveCount(0);
-  expect(await readFile(join(vault, lewisPath), 'utf8')).not.toContain('User-owned bibliographic-note body');
-  expect(await page.evaluate(() => window.app.vault.getMarkdownFiles().filter(file => file.path.startsWith('References/Bibliographic notes/')).length)).toBe(2);
-  checks.push('Opening missing bibliographic notes prompts for creation and preserves existing bodies; explicit generation creates missing notes and regenerates existing notes without another save prompt.');
+  expect(await readFile(join(vault, lewisPath), 'utf8')).not.toContain('User-owned citation-note body');
+  expect(await page.evaluate(() => window.app.vault.getMarkdownFiles().filter(file => file.path.startsWith('Sources/Notes/') && file.name.startsWith('@')).length)).toBe(2);
+  checks.push('Opening missing citation notes prompts for creation and preserves existing bodies; explicit generation creates missing notes and regenerates existing notes without another save prompt.');
 
   await action('Edit tags…', 'Zotero');
   await modal.getByLabel('New tag name').fill('reviewed-reference');

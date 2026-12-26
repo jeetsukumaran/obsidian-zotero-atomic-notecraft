@@ -43,7 +43,7 @@ export interface ReferenceFields extends Record<string, unknown> {
 }
 
 /** Resolved Obsidian page fields, separate from the Zotero reference metadata. */
-export interface BibliographicNoteFields {
+export interface CitationNoteFields {
   title?: string;
   /** Configured vault-relative destination, including .md; does not imply existence. */
   vaultNotePath?: string;
@@ -51,7 +51,7 @@ export interface BibliographicNoteFields {
 
 export interface AnnotationContext {
   annotationsBase?: string;
-  bibliographicNotesBase?: string;
+  citationNotesBase?: string;
   annotation: Record<string, unknown> & {
     vaultNotePath?: string;
     highlight: string; comment: string; compiledText: string; heading: string; page: number | null;
@@ -62,7 +62,7 @@ export interface AnnotationContext {
   };
   attachment: Fields;
   reference: ReferenceFields;
-  bibliographicNote?: BibliographicNoteFields;
+  citationNote?: CitationNoteFields;
   collections: Fields[];
   zt: {
     library: Fields;
@@ -106,9 +106,9 @@ export interface TagLibrary { library: NonNullable<ZoteroRecord['library']>; col
 /** Reference rendering does not inherit values from an arbitrary selected annotation. */
 export interface ReferenceContext {
   reference: ReferenceFields;
-  bibliographicNote?: BibliographicNoteFields;
+  citationNote?: CitationNoteFields;
   collections: Fields[];
-  bibliographicNotesBase?: string;
+  citationNotesBase?: string;
   zt: Pick<AnnotationContext['zt'], 'library' | 'libraryType' | 'libraryID' | 'libraryIdentity' | 'referenceKey' | 'referenceURI' | 'referenceID' | 'localLibraryID'>;
   raw: { reference: ZoteroRecord };
 }
@@ -216,7 +216,7 @@ export type TargetFilters = Record<FilterMode, FilterSet>;
 export type GlobalFilters = { enabled: boolean } & Record<FilterTarget, TargetFilters>;
 
 export type TemplateSource = 'inline' | 'file';
-export type TemplateKind = 'heading' | 'filename' | 'assetPath' | 'body' | 'bibliographicNoteFilename' | 'bibliographicNoteTitle' | 'bibliographicNoteBody' | 'commentFilename' | 'commentTitle' | 'commentBody';
+export type TemplateKind = 'heading' | 'filename' | 'assetPath' | 'body' | 'citationNoteFilename' | 'citationNoteTitle' | 'citationNoteBody' | 'commentFilename' | 'commentTitle' | 'commentBody';
 export type MissingImagePolicy = 'abort' | 'export';
 
 export interface TagViewExpression {
@@ -234,11 +234,11 @@ export interface Settings {
   propertyErrorPolicy: PropertyErrorPolicy;
   commentMetadataProperties: MetadataPropertyProfile[];
   annotationMetadataProperties: MetadataPropertyProfile[];
-  bibliographicNoteMetadataProperties: MetadataPropertyProfile[];
+  citationNoteMetadataProperties: MetadataPropertyProfile[];
   renderMarkdown: boolean;
   maximumDefaultSidebarWidth: number;
   autoCreateAnnotationNote: boolean;
-  autoCreateBibliographicNote: boolean;
+  autoCreateCitationNote: boolean;
   referenceWorkbenchDefaultSortField: WorkbenchSortField;
   referenceWorkbenchDefaultSortDirection: WorkbenchSortDirection;
   referenceWorkbenchColumnsVersion: number;
@@ -312,20 +312,21 @@ export interface Settings {
   attachmentRenameFile: boolean;
   tagEditorHideAssigned: boolean;
   annotationsBase: string;
-  correspondingBibliographicNoteBacklinkProperty: string;
-  bibliographicNotesBase: string;
-  bibliographicNoteFilenameSource: TemplateSource;
-  bibliographicNoteFilenameTemplate: string;
-  bibliographicNoteFilenameTemplatePath: string;
-  bibliographicNoteTitleSource: TemplateSource;
-  bibliographicNoteTitleTemplate: string;
-  bibliographicNoteTitleTemplatePath: string;
-  bibliographicNoteBodySource: TemplateSource;
-  bibliographicNoteBodyTemplate: string;
-  bibliographicNoteBodyTemplatePath: string;
-  bibliographicNoteProperties: NoteProperty[];
-  bibliographicNoteLinks: NoteLinkMapping[];
-  bibliographicNotePreserveUnmanagedFields: boolean;
+  compilationsBase: string;
+  correspondingCitationNoteBacklinkProperty: string;
+  citationNotesBase: string;
+  citationNoteFilenameSource: TemplateSource;
+  citationNoteFilenameTemplate: string;
+  citationNoteFilenameTemplatePath: string;
+  citationNoteTitleSource: TemplateSource;
+  citationNoteTitleTemplate: string;
+  citationNoteTitleTemplatePath: string;
+  citationNoteBodySource: TemplateSource;
+  citationNoteBodyTemplate: string;
+  citationNoteBodyTemplatePath: string;
+  citationNoteProperties: NoteProperty[];
+  citationNoteLinks: NoteLinkMapping[];
+  citationNotePreserveUnmanagedFields: boolean;
   blockIDTemplate: string;
   filenameSource: TemplateSource;
   filenameTemplate: string;

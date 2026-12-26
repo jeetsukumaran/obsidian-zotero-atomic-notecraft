@@ -1,7 +1,7 @@
 import type { SettingDefinition } from 'obsidian';
 import { defaultSettings } from '../../defaults';
 import { validateBacklinkPropertyTemplate } from '../../properties';
-import { bibliographicNotePropertyNames } from '../../bibliographic-notes';
+import { citationNotePropertyNames } from '../../citation-notes';
 import type { Settings, TemplateKind, TemplateSource } from '../../types';
 import { preview, type SettingsContext } from './context';
 import { SettingsEditor, selectField, textField } from './editor';
@@ -22,7 +22,7 @@ export function templateSetting(ctx: SettingsContext, kind: TemplateKind, name: 
             draft.source = value as TemplateSource; show(); validate();
           });
           textField(file, 'Template note path', draft.path, value => { draft.path = value; validate(); }, 'Vault-relative path or LiquidJS path template.');
-          textField(inline, 'Template text', draft.text, value => { draft.text = value; validate(); }, `${desc} This template produces text; use .string or join to format lists.`, kind === 'body' || kind === 'bibliographicNoteBody' ? 16 : 6);
+          textField(inline, 'Template text', draft.text, value => { draft.text = value; validate(); }, `${desc} This template produces text; use .string or join to format lists.`, kind === 'body' || kind === 'citationNoteBody' ? 16 : 6);
           show();
         },
         validate: draft => { if (draft.source === 'file' && !draft.path.trim()) throw new Error('Enter a template note path.'); },
@@ -49,18 +49,18 @@ export function blockIDSetting(ctx: SettingsContext): SettingDefinition {
   };
 }
 
-export function bibliographicNoteBacklinkSetting(ctx: SettingsContext): SettingDefinition {
+export function citationNoteBacklinkSetting(ctx: SettingsContext): SettingDefinition {
   const name = 'Default backlink property';
   return {
-    name, desc: `Property on each bibliographic note containing links to its annotation notes. Current default: ${preview(ctx.owner.settings.correspondingBibliographicNoteBacklinkProperty)}`,
+    name, desc: `Property on each citation note containing links to its annotation notes. Current default: ${preview(ctx.owner.settings.correspondingCitationNoteBacklinkProperty)}`,
     aliases: ['Add backlink to annotation note under property', 'reference-annotations', 'LiquidJS'],
     render: setting => void setting.addButton(button => button.setButtonText('Edit').setTooltip(`Edit ${name.toLowerCase()}`).onClick(() => {
-      new SettingsEditor(ctx.owner.app, name, { text: ctx.owner.settings.correspondingBibliographicNoteBacklinkProperty }, {
-        defaults: () => ({ text: defaultSettings().correspondingBibliographicNoteBacklinkProperty }),
+      new SettingsEditor(ctx.owner.app, name, { text: ctx.owner.settings.correspondingCitationNoteBacklinkProperty }, {
+        defaults: () => ({ text: defaultSettings().correspondingCitationNoteBacklinkProperty }),
         render: (container, draft, validate) => { textField(container, 'Template text', draft.text, value => { draft.text = value; validate(); },
-          'Names the property on each bibliographic note that contains links back to annotation notes. Used by “Add backlink to annotation note under property” in annotation generation dialogs. Enter a literal name or LiquidJS template, evaluated per annotation with annotation and reference variables. No single tag or collection is selected. Changing this default replaces the older remembered backlink choice; the dialog remains editable.', 6); },
-        validate: draft => validateBacklinkPropertyTemplate(draft.text, bibliographicNotePropertyNames(ctx.owner.settings)),
-        save: async draft => { await ctx.patch({ correspondingBibliographicNoteBacklinkProperty: draft.text }); ctx.update(); },
+          'Names the property on each citation note that contains links back to annotation notes. Used by “Add backlink to annotation note under property” in annotation generation dialogs. Enter a literal name or LiquidJS template, evaluated per annotation with annotation and reference variables. No single tag or collection is selected. Changing this default replaces the older remembered backlink choice; the dialog remains editable.', 6); },
+        validate: draft => validateBacklinkPropertyTemplate(draft.text, citationNotePropertyNames(ctx.owner.settings)),
+        save: async draft => { await ctx.patch({ correspondingCitationNoteBacklinkProperty: draft.text }); ctx.update(); },
       }).open();
     })),
   };

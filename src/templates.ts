@@ -8,7 +8,7 @@ import { resolveNoteLinks, type NoteLinks, type ResolveTypedNoteTarget } from '.
 import { liquidDate } from './reference-date';
 import { metadataValues } from './metadata';
 import { PropertyOutput, PropertyProcessing } from './property-processing';
-import { commentDestination, annotationDestination, noteTemplateScope, prepareAnnotation, bibliographicNoteDestination } from './note-destinations';
+import { commentDestination, annotationDestination, noteTemplateScope, prepareAnnotation, citationNoteDestination } from './note-destinations';
 import { sanitizeFilepath, templatePath } from './paths';
 import { isObject, propertyName, type CommentContext, type AnnotationContext, type Json, type NoteLinkContext, type NoteProperty, type Settings, type TemplateKind, type TemplateSource, type VaultStore } from './types';
 
@@ -86,8 +86,8 @@ export class Templates {
     return commentDestination(this.destinationRenderer, settings, context, baseOverride);
   }
 
-  bibliographicNoteDestination(context: NoteLinkContext, settings: Settings, baseOverride?: string) {
-    return bibliographicNoteDestination(this.destinationRenderer, settings, context, baseOverride);
+  citationNoteDestination(context: NoteLinkContext, settings: Settings, baseOverride?: string) {
+    return citationNoteDestination(this.destinationRenderer, settings, context, baseOverride);
   }
 
   private readonly destinationRenderer = {
@@ -205,10 +205,10 @@ export class Templates {
       (template, scope) => this.renderText(template, scope, settings), resolveTypedTarget, processing);
   }
 
-  async noteProperties(kind: 'annotation' | 'bibliographic' | 'comment', settings: Settings, context: NoteLinkContext, resolvedLinks: NoteLinks,
+  async noteProperties(kind: 'annotation' | 'citation' | 'comment', settings: Settings, context: NoteLinkContext, resolvedLinks: NoteLinks,
     processing = new PropertyProcessing(settings.propertyErrorPolicy)): Promise<Record<string, Json>> {
-    const output = await this.renderPropertyRows(kind === 'comment' ? settings.commentProperties : kind === 'annotation' ? settings.properties : settings.bibliographicNoteProperties, context, settings, processing);
-    for (const profile of settings[kind === 'comment' ? 'commentMetadataProperties' : kind === 'annotation' ? 'annotationMetadataProperties' : 'bibliographicNoteMetadataProperties']) {
+    const output = await this.renderPropertyRows(kind === 'comment' ? settings.commentProperties : kind === 'annotation' ? settings.properties : settings.citationNoteProperties, context, settings, processing);
+    for (const profile of settings[kind === 'comment' ? 'commentMetadataProperties' : kind === 'annotation' ? 'annotationMetadataProperties' : 'citationNoteMetadataProperties']) {
       try {
         for (const value of metadataValues(profile, context)) {
           await this.renderPropertyRows(profile.properties, { ...context, ...value }, settings, processing, output,

@@ -15,7 +15,7 @@ Map tags and collections to note metadata properties and links using LiquidJS or
 Backlinks created on note generation resulting in bilateral networking of ideas to sources and vice versa.
 A concept then leads to its supporting passages across papers, and each passage leads back to the concept, with provenance of ideas tracked with links throughout from root to fruit.
 
-- **Atomic notes, connected context.** Generate an Annotation note for each highlight or image, a Comment note for each Zotero child note, and a Bibliographic note anchoring each Reference.
+- **Atomic notes, connected context.** Generate an Annotation note for each highlight or image, a Comment note for each Zotero child note, and a Citation note anchoring each Reference.
 - **Metadata that fits your vault.** Map tags, collections, and other record metadata into properties, titles, and paths with Liquid templates. Tag and collection mappings can preserve hierarchies in linked-note paths.
 - **Hierarchical views for rediscovery.** Browse collection trees, expand References into their related records, and expand tags into assigned materials organized by type. Group tag names to bring related topics together.
 - **Naming and tag management.** Control generated note titles, folders, and filenames; preview Zotero tag renames, find-and-replace operations, deletions, and color changes.
@@ -27,7 +27,7 @@ A concept then leads to its supporting passages across papers, and each passage 
 
 All three plugins connect Zotero material to writing in Obsidian, with different emphases:
 
-- **Zotero Atomic Notecraft:** Read, annotate, and tag in Zotero; search, atomize, link, and synthesize in Obsidian in fine-grained note units (bibliographic, child note, annotation).
+- **Zotero Atomic Notecraft:** Read, annotate, and tag in Zotero; search, atomize, link, and synthesize in Obsidian in fine-grained note units (citation, child note, annotation).
 - **[ZotLit](https://zotlit.com/):** Read and annotate in Obsidian, work with literature notes and live query views, and bring excerpts and citations into drafts.
 - **[ZotFlow](https://zotflow.peterduan.dev/concepts):** Read and annotate in Obsidian, synchronize Zotero edits, and write in preserved sections of per-item notes or separate notes linked to them.
 
@@ -42,7 +42,7 @@ Five workbenches offer filters, search, previews, configurable columns, and acti
 Start with the paper, book, or other top-level Zotero item. A Reference can also be a standalone attachment or note.
 
 - Expand any Reference to switch between Child notes, Attachments, and Annotations tabs, including empty types.
-- Generate Bibliographic notes, copy citations, and export bibliographies.
+- Generate Citation notes, copy citations, and export bibliographies.
 
 ![References workbench with an expanded Reference and its related records](docs/assets/references.png)
 
@@ -121,7 +121,23 @@ Install through Obsidian's [community plugins](https://obsidian.md/help/communit
 4. Choose **Actions… → Annotation notes → Generate atomic annotation notes**. Check the destinations and generate the notes.
 5. Open the resulting Annotation notes, then link or embed them in your own writing.
 
-To carry your classifications into the vault, configure tag and collection mappings for properties, linked topic notes, and backlinks. **Bibliographic notes**, **Comment notes**, and **Annotation notes** settings control the generated notes. Explicit regeneration updates existing generated content.
+To carry your classifications into the vault, configure tag and collection mappings for properties, linked topic notes, and backlinks. **Citation notes**, **Comment notes**, and **Annotation notes** settings control the generated notes. Explicit regeneration updates existing generated content.
+
+## Default note locations
+
+All paths are relative to the vault. The **source key** is the Reference's citation key, falling back to that top-level Zotero item's key. Citation, Annotation, and Comment notes share the same source folder.
+
+| Output | Default path |
+| --- | --- |
+| Citation note | `Sources/Notes/<source-key>/@<source-key>.md` |
+| Annotation note | `Sources/Notes/<source-key>/<source-key>__<attachment-key>__<sort-index>__<heading>.md` |
+| Comment note | `Sources/Notes/<source-key>/<source-key>--YYYYMMDDHHmmss__<title>.md` |
+| Aggregate annotations note | `Sources/Compilations/Annotations.md` |
+| Aggregate comment note | `Sources/Compilations/Zotero export.md` |
+
+Comment filenames use the child note's creation timestamp in the device's local timezone. An empty title omits the `__<title>` suffix. Filename components are sanitized, including Zotero sort-index separators. Each primary note type has configurable base and filename templates; **Compilation base folder** sets the shared starting folder for both aggregate-note actions, whose dialogs allow destination changes.
+
+Use `citationNote.title` and `citationNote.vaultNotePath` in templates. Annotation and Comment notes link to the Citation note through the default `reference-citation-note` property.
 
 ## License
 

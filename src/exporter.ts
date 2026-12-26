@@ -4,7 +4,7 @@ import { renderNote } from './note';
 import { resolveVaultPath } from './paths';
 import { PropertyProcessing, PropertyProcessingStopped, type PropertyErrorDecision } from './property-processing';
 import { Templates } from './templates';
-import { correspondingBibliographicNoteOptions, BibliographicNoteExporter, bibliographicNotePropertyNames, type CorrespondingBibliographicNoteOptions, type BibliographicNotePlan, type BibliographicNoteDestination } from './bibliographic-notes';
+import { correspondingCitationNoteOptions, CitationNoteExporter, citationNotePropertyNames, type CorrespondingCitationNoteOptions, type CitationNotePlan, type CitationNoteDestination } from './citation-notes';
 import { referenceIdentity } from './reference-records';
 import { LinkedNoteCreationCancelled, type TypedNoteIntegration } from './typed-note-workflows';
 import { errorMessage, type AnnotationContext, type MissingImagePolicy, type AnnotationNoteDestination, type NoteDestination, type Settings, type VaultStore } from './types';
@@ -18,7 +18,7 @@ export interface ExportResult<N extends NoteDestination = AnnotationNoteDestinat
   errors: string[];
   warnings: string[];
   cancelled: boolean;
-  bibliographicNotes?: ExportResult<BibliographicNoteDestination>;
+  citationNotes?: ExportResult<CitationNoteDestination>;
 }
 
 export interface AnnotationExportOptions {
@@ -27,7 +27,7 @@ export interface AnnotationExportOptions {
   missingImagePolicy?: MissingImagePolicy;
   updateOnly?: boolean;
   createOnly?: boolean;
-  correspondingBibliographicNotes?: CorrespondingBibliographicNoteOptions;
+  correspondingCitationNotes?: CorrespondingCitationNoteOptions;
 }
 
 export class AnnotationExporter {
@@ -81,8 +81,8 @@ export class AnnotationExporter {
     const missingImagePolicy = options.missingImagePolicy ?? this.settings.missingImagePolicy;
     const result: ExportResult = { notes: [], created: 0, updated: 0, unchanged: 0, skipped: 0, errors: [], warnings: [], cancelled: false };
     const processing = new PropertyProcessing(this.settings.propertyErrorPolicy, result.warnings, this.decidePropertyError);
-    let corresponding: CorrespondingBibliographicNoteOptions | undefined;
-    try { corresponding = correspondingBibliographicNoteOptions(options.correspondingBibliographicNotes); }
+    let corresponding: CorrespondingCitationNoteOptions | undefined;
+    try { corresponding = correspondingCitationNoteOptions(options.correspondingCitationNotes); }
     catch (error) { result.errors.push(errorMessage(error)); return result; }
     const destinations = new Map<string, AnnotationNoteDestination[]>();
     const planned: AnnotationNoteDestination[] = [];
@@ -95,27 +95,27 @@ export class AnnotationExporter {
       } catch (error) { result.errors.push(`${context.zt.itemKey}: ${errorMessage(error)}`); }
     }
     const linkedNotes = new LinkedNotes(this.vault, this.templates, this.typedNotes);
-    let bibliographicNoteExporter: BibliographicNoteExporter | undefined;
-    let bibliographicNotePlan: BibliographicNotePlan | undefined;
+    let citationNoteExporter: CitationNoteExporter | undefined;
+    let citationNotePlan: CitationNotePlan | undefined;
     if (corresponding) {
       const eligible = planned.filter(annotationNote => !(options.createOnly && this.vault.exists(annotationNote.path)) && !(options.updateOnly && !this.vault.exists(annotationNote.path)));
       try {
-        bibliographicNoteExporter = new BibliographicNoteExporter(this.vault, this.settings, this.typedNotes, linkedNotes);
-        bibliographicNotePlan = await bibliographicNoteExporter.plan(eligible.map(annotationNote => annotationNote.context!), { reservedPaths: new Set(destinations.keys()) }, signal);
+        citationNoteExporter = new CitationNoteExporter(this.vault, this.settings, this.typedNotes, linkedNotes);
+        citationNotePlan = await citationNoteExporter.plan(eligible.map(annotationNote => annotationNote.context!), { reservedPaths: new Set(destinations.keys()) }, signal);
       } catch (error) { result.errors.push(errorMessage(error)); return result; }
-      if (bibliographicNotePlan.cancelled) { result.cancelled = true; return result; }
-      if (bibliographicNotePlan.errors.length) { result.errors.push(...bibliographicNotePlan.errors); return result; }
-      if (bibliographicNotePlan.skipped) result.warnings.push(`${bibliographicNotePlan.skipped} annotations have no parent reference; their bibliographic-note links and bibliographic-note creation will be skipped.`);
+      if (citationNotePlan.cancelled) { result.cancelled = true; return result; }
+      if (citationNotePlan.errors.length) { result.errors.push(...citationNotePlan.errors); return result; }
+      if (citationNotePlan.skipped) result.warnings.push(`${citationNotePlan.skipped} annotations have no parent reference; their citation-note links and citation-note creation will be skipped.`);
     }
-    const bibliographicNotesByReference = new Map(bibliographicNotePlan?.notes.map(note => [referenceIdentity(note.context), note]));
-    const bibliographicNotePaths = new Set(bibliographicNotePlan?.notes.map(note => note.path));
+    const citationNotesByReference = new Map(citationNotePlan?.notes.map(note => [referenceIdentity(note.context), note]));
+    const citationNotePaths = new Set(citationNotePlan?.notes.map(note => note.path));
     const successfulReferences = new Set<string>();
     const noteBacklinks = new Map<string, Map<string, string[]>>();
-    const bibliographicNoteProperty = corresponding ? { name: corresponding.annotationProperty, type: 'text' as const, template: '[[{{ bibliographicNote.vaultNotePath }}]]' } : undefined;
+    const citationNoteProperty = corresponding ? { name: corresponding.annotationProperty, type: 'text' as const, template: '[[{{ citationNote.vaultNotePath }}]]' } : undefined;
     const propertySettings = corresponding ? { ...this.settings, properties: this.settings.properties.flatMap(row =>
-      row.name.trim() !== corresponding.annotationProperty ? [row] : corresponding.setAnnotationProperty ? [bibliographicNoteProperty!] : []) } : this.settings;
+      row.name.trim() !== corresponding.annotationProperty ? [row] : corresponding.setAnnotationProperty ? [citationNoteProperty!] : []) } : this.settings;
     if (corresponding?.setAnnotationProperty && !propertySettings.properties.some(row => row.name.trim() === corresponding.annotationProperty)) {
-      propertySettings.properties = [...propertySettings.properties, bibliographicNoteProperty!];
+      propertySettings.properties = [...propertySettings.properties, citationNoteProperty!];
     }
     const writtenAssets = new Map<string, Uint8Array>();
     let profiles;
@@ -131,14 +131,14 @@ export class AnnotationExporter {
         const exists = this.vault.exists(path);
         if (options.updateOnly && !exists) { result.skipped++; continue; }
         if (options.createOnly && exists) { result.skipped++; continue; }
-        const bibliographicNote = bibliographicNotesByReference.get(referenceIdentity(context));
-        const scope = bibliographicNote ? { ...context, reference: bibliographicNote.context.reference, bibliographicNote: bibliographicNote.context.bibliographicNote, bibliographicNotesBase: bibliographicNote.context.bibliographicNotesBase } : context;
+        const citationNote = citationNotesByReference.get(referenceIdentity(context));
+        const scope = citationNote ? { ...context, reference: citationNote.context.reference, citationNote: citationNote.context.citationNote, citationNotesBase: citationNote.context.citationNotesBase } : context;
         const entry = await this.renderEntry(scope, destination.annotationsBase!, missingImagePolicy, result.warnings);
-        const backlinkProperty = bibliographicNote && corresponding?.addBacklinks
-          ? await this.templates.renderBacklinkProperty(corresponding.backlinkProperty, entry.scope, bibliographicNotePropertyNames(this.settings), processing) : undefined;
-        const reserved = new Set([...destinations.keys(), ...bibliographicNotePaths, ...entry.files.keys(), ...writtenAssets.keys()]);
+        const backlinkProperty = citationNote && corresponding?.addBacklinks
+          ? await this.templates.renderBacklinkProperty(corresponding.backlinkProperty, entry.scope, citationNotePropertyNames(this.settings), processing) : undefined;
+        const reserved = new Set([...destinations.keys(), ...citationNotePaths, ...entry.files.keys(), ...writtenAssets.keys()]);
         const links = await this.templates.annotationNoteLinks({ ...this.settings, annotationNoteLinks: profiles }, entry.scope, target => linkedNotes.resolveTypedTarget(target), processing);
-        const mappings = corresponding && !bibliographicNote ? { ...propertySettings,
+        const mappings = corresponding && !citationNote ? { ...propertySettings,
           properties: propertySettings.properties.filter(row => row.name.trim() !== corresponding.annotationProperty) } : propertySettings;
         const annotationNote = { ...entry, properties: await this.templates.properties(mappings, entry.scope, links, processing) };
         const linkedWrites = await linkedNotes.prepare(links.targets, path,
@@ -147,7 +147,7 @@ export class AnnotationExporter {
         for (const [assetPath, bytes] of plannedAssets) {
           if (linkedPaths.has(assetPath)) throw new Error(`An asset path collides with a linked note: ${assetPath}`);
           if (destinations.has(assetPath)) throw new Error(`An asset path collides with an annotation note: ${assetPath}`);
-          if (bibliographicNotePaths.has(assetPath)) throw new Error(`An asset path collides with a bibliographic note: ${assetPath}`);
+          if (citationNotePaths.has(assetPath)) throw new Error(`An asset path collides with a citation note: ${assetPath}`);
           const other = writtenAssets.get(assetPath);
           if (other && !Buffer.from(other).equals(bytes)) throw new Error(`Different assets render to ${assetPath}. Give them distinct filenames in the template.`);
         }
@@ -163,12 +163,12 @@ export class AnnotationExporter {
         else if (oldText === newText) result.unchanged++;
         else { await this.vault.process(path, current => renderNote(current, annotationNote, preserve)); result.updated++; }
         result.notes.push(destination);
-        if (bibliographicNote) {
-          successfulReferences.add(referenceIdentity(bibliographicNote.context));
+        if (citationNote) {
+          successfulReferences.add(referenceIdentity(citationNote.context));
           if (backlinkProperty !== undefined) {
-            const backlinks = noteBacklinks.get(bibliographicNote.path) ?? new Map<string, string[]>();
+            const backlinks = noteBacklinks.get(citationNote.path) ?? new Map<string, string[]>();
             backlinks.set(backlinkProperty, [...backlinks.get(backlinkProperty) ?? [], `[[${path}]]`]);
-            noteBacklinks.set(bibliographicNote.path, backlinks);
+            noteBacklinks.set(citationNote.path, backlinks);
           }
         }
         for (const write of linkedWrites) {
@@ -183,17 +183,17 @@ export class AnnotationExporter {
       }
       finally { onProgress?.(index + 1, planned.length); }
     }
-    if (corresponding && bibliographicNotePlan && bibliographicNoteExporter && !result.cancelled && !signal?.aborted) {
-      result.bibliographicNotes = await bibliographicNoteExporter.exportPlan({ ...bibliographicNotePlan, skipped: 0,
-        notes: bibliographicNotePlan.notes.filter(note => successfulReferences.has(referenceIdentity(note.context))) }, {
+    if (corresponding && citationNotePlan && citationNoteExporter && !result.cancelled && !signal?.aborted) {
+      result.citationNotes = await citationNoteExporter.exportPlan({ ...citationNotePlan, skipped: 0,
+        notes: citationNotePlan.notes.filter(note => successfulReferences.has(referenceIdentity(note.context))) }, {
         propertyProcessing: processing,
         // Metadata notes may be shared by annotations and their reference; only primary outputs are exclusive.
         reservedPaths: new Set([...destinations.keys(), ...writtenAssets.keys()]),
         ...(corresponding.addBacklinks ? { noteBacklinks } : {}),
       }, undefined, signal);
-      result.errors.push(...result.bibliographicNotes.errors.map(error => `Bibliographic notes: ${error}`));
-      result.warnings.push(...result.bibliographicNotes.warnings);
-      result.cancelled = result.bibliographicNotes.cancelled;
+      result.errors.push(...result.citationNotes.errors.map(error => `Citation notes: ${error}`));
+      result.warnings.push(...result.citationNotes.warnings);
+      result.cancelled = result.citationNotes.cancelled;
     }
     return result;
   }
