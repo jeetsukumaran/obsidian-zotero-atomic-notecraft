@@ -1,6 +1,6 @@
 {
   "name": "obsidian-zotero-atomic-notecraft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "description": "Browse Zotero References, Child notes, Attachments, Annotations, and Tags; generate atomic notes and documents.",
