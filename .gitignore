@@ -1,0 +1,14 @@
+node_modules/
+dist/
+/main.js
+/data.json
+coverage/
+/verification/
+*.log
+
+# Quarto previews are generated with npm run docs:html under dist/readme.
+/README.html
+/README_files/
+
+/.quarto/
+**/*.quarto_ipynb

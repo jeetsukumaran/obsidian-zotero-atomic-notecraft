@@ -1,0 +1,125 @@
+import { searchSettings } from './search-settings-smoke.mjs';
+import { expect } from '@playwright/test';
+import { join } from 'node:path';
+export async function verifyQueryFilters({ page, pluginID, artifacts, checks }) {
+  await page.evaluate(id => {
+    const settings = window.app.plugins.plugins[id].settings;
+    settings.annotationWorkbenchSearchFields = [{ name: 'topic', template: '{{ annotation.comment }}' }];
+    settings.referenceWorkbenchSearchFields = [{ name: 'topic', template: '{{ reference.title }}' }];
+  }, pluginID);
+  const open = command => page.evaluate(command => window.app.commands.executeCommandById(command), `${pluginID}:${command}`);
+  await open('open-annotations-workbench');
+  let view = page.locator('.zan-workbench:visible').last();
+  const checkSearchLayout = async () => {
+    await expect.poll(() => view.evaluate(element => {
+      const mode = element.querySelector('[aria-label="Search mode"]')?.getBoundingClientRect();
+      const input = element.querySelector('[aria-label="Search Zotero"]')?.getBoundingClientRect();
+      return !!mode && !!input && input.width > 100 && Math.abs(mode.y - input.y) < 5 && mode.right <= input.x;
+    })).toBe(true);
+  };
+  const query = async (text, count) => {
+    const input = view.getByLabel('Search Zotero', { exact: true });
+    await input.fill(text); await input.press('Enter');
+    await expect(view.locator('.zan-workbench-status')).toContainText(`${count} filtered`);
+    await expect(view.locator('.tabulator-row')).toHaveCount(count);
+  };
+  await expect(view.getByLabel('Search mode', { exact: true })).toHaveValue('filters');
+  await checkSearchLayout();
+  await expect(view.getByLabel('Search target', { exact: true })).toHaveCount(0);
+  await expect(view.locator('.zan-search-help, .zan-query-builder')).toHaveCount(0);
+  await view.getByRole('button', { name: 'Search help', exact: true }).click();
+  let help = page.locator('.zan-search-guide:visible');
+  await expect(help).toContainText('Start with a word to find it in a highlight, comment, or Zotero tag');
+  await expect(help).toContainText('Find annotations from a particular author');
+  await page.screenshot({ path: join(artifacts, 'search-help-annotations.png') });
+  await help.locator('.zan-search-example').filter({ hasText: 'reference:(author:Darwin)' }).getByRole('button').click();
+  await expect(view.getByLabel('Search Zotero', { exact: true })).toHaveValue('reference:(author:Darwin)');
+  await expect(help).toHaveCount(0);
+  await query('annotation:(text:Diversity comment:dispersal)', 1);
+  await expect(view.locator('.tabulator-row')).toContainText('Query filters');
+  await query('reference:(annotation:dispersal)', 1);
+  await query('reference:title:cafe', 2);
+  await query('computed.topic:dispersal', 1);
+  await view.getByLabel('Search Zotero', { exact: true }).fill('title:');
+  await view.getByLabel('Search Zotero', { exact: true }).press('Enter');
+  await expect(view.locator('.zan-workbench-status')).toContainText('Showing previous results');
+  await expect(view.locator('.tabulator-row')).toHaveCount(1);
+  expect(await page.evaluate(() => window.app.workspace.getMostRecentLeaf().view.valid)).toBe(false);
+  await view.getByLabel('Search Zotero', { exact: true }).press('Escape');
+  await expect(view.locator('.tabulator-row')).toHaveCount(2);
+  await view.getByLabel('Search mode', { exact: true }).selectOption('text');
+  await searchSettings(view, dialog => dialog.getByLabel('Search target', { exact: true }).selectOption('annotations'));
+  await query('dispersal', 1);
+  await view.getByRole('button', { name: 'Search help', exact: true }).click();
+  help = page.locator('.zan-search-guide:visible');
+  await expect(help).toContainText('All words must match the same annotation');
+  await page.keyboard.press('Escape');
+  await expect(view.getByLabel('Search Zotero', { exact: true })).toHaveValue('dispersal');
+  checks.push('Annotation query binding, parent scope, computed fields, evidence, invalid drafts, Escape, and Text search work in Obsidian.');
+  await open('open-references-workbench'); view = page.locator('.zan-workbench:visible').last();
+  await expect(view.getByLabel('Search mode', { exact: true })).toHaveValue('filters');
+  await checkSearchLayout();
+  await view.getByRole('button', { name: 'Search help', exact: true }).click();
+  help = page.locator('.zan-search-guide:visible');
+  await expect(help).toContainText('Find an author');
+  await help.getByText('Find a searchable field', { exact: true }).click();
+  await help.getByLabel('Find a searchable field', { exact: true }).fill('citationkey');
+  await help.getByRole('button', { name: 'citationkey', exact: true }).click();
+  await expect(view.getByLabel('Search Zotero', { exact: true })).toHaveValue('citationkey:');
+  await query('title:cafe', 1);
+  await searchSettings(view, async dialog => {
+    await expect(dialog.getByLabel('Search target', { exact: true })).toHaveCount(0);
+    await dialog.getByLabel('Include similar spellings').check();
+    await dialog.getByRole('button', { name: 'Add rule', exact: true }).click();
+    await dialog.getByLabel('Filter field', { exact: true }).selectOption('reference.title');
+    await dialog.getByLabel('Filter value', { exact: true }).fill('cafe');
+    await page.screenshot({ path: join(artifacts, 'search-settings.png') });
+  });
+  await expect(view.getByRole('button', { name: 'Search settings', exact: true })).toHaveClass(/has-search-options/);
+  await query('', 1);
+  await page.evaluate(async () => { const leaf = window.app.workspace.getMostRecentLeaf(); await leaf.setViewState({ type: leaf.view.getViewType(), state: leaf.view.getState() }); });
+  await searchSettings(view, async dialog => {
+    await expect(dialog.getByLabel('Include similar spellings')).toBeChecked();
+    await expect(dialog.getByLabel('Filter value', { exact: true })).toHaveValue('cafe');
+    await dialog.getByLabel('Include similar spellings').uncheck();
+    await dialog.getByRole('button', { name: 'Remove all rules', exact: true }).click();
+  });
+  await expect(view.getByRole('button', { name: 'Search settings', exact: true })).not.toHaveClass(/has-search-options/);
+  await query('computed.topic:cafe', 1);
+  await view.getByLabel('Search Zotero', { exact: true }).fill('publicationT');
+  await view.getByLabel('Search Zotero', { exact: true }).press('Tab');
+  await expect(view.getByLabel('Search Zotero', { exact: true })).toHaveValue('publicationtitle:');
+  await query('standalone', 1);
+  await query('notebook', 1);
+  await query('annotation:(text:Diversity comment:richness)', 0);
+  await query('annotation:dispersal', 1);
+  await page.screenshot({ path: join(artifacts, 'query-filters.png') });
+  const state = await page.evaluate(() => window.app.workspace.getMostRecentLeaf().view.getState());
+  expect(state.searchSyntax).toBe('filters'); expect(state.text).toBe('annotation:dispersal');
+  await view.evaluate(element => { element.style.width = '420px'; });
+  await checkSearchLayout();
+  await view.evaluate(element => { element.style.width = '320px'; });
+  expect(await view.evaluate(element => element.querySelector('.zan-workbench-search-group').scrollWidth <= element.clientWidth)).toBe(true);
+  await view.evaluate(element => { element.style.width = ''; });
+  const newWindow = page.context().waitForEvent('page');
+  await open('open-references-workbench-window');
+  const popout = await newWindow;
+  await popout.setViewportSize({ width: 900, height: 760 });
+  await popout.bringToFront();
+  // Headless Electron does not send the native focus event that Obsidian uses
+  // to choose a window for Modal.open(). Exercise that host event explicitly.
+  await popout.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(popout.getByLabel('Search mode', { exact: true })).toHaveValue('filters');
+  await expect(popout.locator('.zan-workbench-status')).toContainText('4 filtered');
+  await searchSettings(popout, dialog => dialog.getByLabel('Include similar spellings').check());
+  await popout.getByRole('button', { name: 'Search help', exact: true }).click();
+  await expect(popout.locator('.zan-search-guide:visible')).toContainText('Find an author');
+  await popout.keyboard.press('Escape');
+  await page.evaluate(() => {
+    for (const leaf of window.app.workspace.getLeavesOfType('zotero-atomic-notecraft-reference-workbench')) if (leaf.view.containerEl.ownerDocument !== document) leaf.detach();
+  });
+  if (!popout.isClosed()) await popout.close();
+  checks.push('Search help explains both modes with working examples and field selection; separate settings preserve spelling and rules across tab restoration; narrow layouts keep controls accessible.');
+  checks.push('Search settings and help open in a detached Obsidian window and close with their owning view.');
+  checks.push('Reference queries include standalone PDFs and notes, preserve grouped annotation semantics, complete fields, and serialize per-tab search state.');
+}

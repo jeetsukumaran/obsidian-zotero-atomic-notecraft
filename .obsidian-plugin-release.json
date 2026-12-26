@@ -1,0 +1,20 @@
+{
+  "repository": "jeetsukumaran/obsidian-zotero-notecraft",
+  "releaseBranch": "main",
+  "ciWorkflow": "check.yml",
+  "ciArtifact": "zotero-atomic-notecraft-review-assets",
+  "assetsDir": "{version}",
+  "assets": [
+    "main.js",
+    "manifest.json",
+    "styles.css",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "{id}-{version}.zip",
+    "{id}-{version}-source.tar.gz",
+    "release-status.json",
+    "CHANGELOG.md",
+    "SHA256SUMS"
+  ],
+  "requireProvenance": true
+}

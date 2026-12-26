@@ -1,0 +1,9 @@
+{
+  "id": "zotero-atomic-notecraft",
+  "name": "Zotero Atomic Notecraft",
+  "version": "0.1.0",
+  "minAppVersion": "1.15.1",
+  "description": "Browse Zotero References, Child notes, Attachments, Annotations, and Tags; generate atomic notes and documents.",
+  "author": "Jeet Sukumaran",
+  "isDesktopOnly": true
+}

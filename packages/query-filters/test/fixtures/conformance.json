@@ -1,0 +1,348 @@
+{
+  "fields": [
+    "title",
+    "key",
+    "year",
+    "indexstate",
+    "computed.topic",
+    "annotation",
+    "attachment",
+    "reference",
+    "text",
+    "comment",
+    "content"
+  ],
+  "nodes": [
+    {
+      "id": "r1",
+      "kind": "record",
+      "fields": {
+        "title": [
+          "Café ecology"
+        ],
+        "key": [
+          "ABCDEFGH"
+        ],
+        "year": [
+          "2020"
+        ],
+        "indexstate": [
+          "unindexed"
+        ],
+        "computed.topic": [
+          "Ecology"
+        ]
+      },
+      "relations": {
+        "annotation": [
+          "a1",
+          "a2"
+        ],
+        "reference": [
+          "r1"
+        ],
+        "attachment": [
+          "p1"
+        ]
+      },
+      "text": [
+        "Café ecology"
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "record",
+      "fields": {
+        "title": [
+          "Zoology"
+        ],
+        "key": [
+          "IJKLMNOP"
+        ]
+      },
+      "relations": {
+        "annotation": [],
+        "reference": [
+          "r2"
+        ]
+      },
+      "text": [
+        "Zoology"
+      ]
+    },
+    {
+      "id": "a1",
+      "kind": "annotation",
+      "fields": {
+        "text": [
+          "Population ecology"
+        ],
+        "comment": [
+          "definition"
+        ]
+      },
+      "relations": {
+        "reference": [
+          "r1"
+        ],
+        "annotation": [
+          "a1"
+        ]
+      },
+      "text": [
+        "Population ecology",
+        "definition"
+      ]
+    },
+    {
+      "id": "a2",
+      "kind": "annotation",
+      "fields": {
+        "text": [
+          "Conditional entropy"
+        ],
+        "comment": [
+          "formula"
+        ]
+      },
+      "relations": {
+        "reference": [
+          "r1"
+        ],
+        "annotation": [
+          "a2"
+        ]
+      },
+      "text": [
+        "Conditional entropy",
+        "formula"
+      ]
+    },
+    {
+      "id": "p1",
+      "kind": "attachment",
+      "fields": {
+        "content": []
+      },
+      "relations": {},
+      "text": [],
+      "unavailable": [
+        "content"
+      ]
+    },
+    {
+      "id": "standalone",
+      "kind": "attachment",
+      "fields": {
+        "title": [
+          "A standalone PDF"
+        ]
+      },
+      "relations": {
+        "reference": [
+          "standalone"
+        ],
+        "annotation": []
+      },
+      "text": [
+        "A standalone PDF"
+      ],
+      "isReference": true
+    }
+  ],
+  "cases": [
+    {
+      "query": "cafe",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "match-accent:cafe",
+      "ids": []
+    },
+    {
+      "query": "match-case:café",
+      "ids": []
+    },
+    {
+      "query": "match-case:Café",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "title:/cafe/i",
+      "ids": []
+    },
+    {
+      "query": "title:/café/i",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "title:ecolgy",
+      "ids": [
+        "r1"
+      ],
+      "options": {
+        "similar": true
+      },
+      "evidenceKinds": [
+        "similar"
+      ]
+    },
+    {
+      "query": "title:\"ecolgy\"",
+      "ids": [],
+      "options": {
+        "similar": true
+      }
+    },
+    {
+      "query": "-title:ecolgy",
+      "ids": [
+        "r1",
+        "r2",
+        "standalone"
+      ],
+      "options": {
+        "similar": true
+      }
+    },
+    {
+      "query": "key:ABC",
+      "ids": []
+    },
+    {
+      "query": "key:ABCDEFGH",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "indexState:indexed",
+      "ids": []
+    },
+    {
+      "query": "indexState:unindexed",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "computed.topic:ecology",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "annotation:(ecology formula)",
+      "ids": []
+    },
+    {
+      "query": "annotation:ecology annotation:formula",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "annotation:formula",
+      "ids": [
+        "a2"
+      ],
+      "options": {
+        "target": "annotations"
+      }
+    },
+    {
+      "query": "reference:(annotation:formula)",
+      "ids": [
+        "a2"
+      ],
+      "options": {
+        "target": "annotations"
+      }
+    },
+    {
+      "query": "reference:title:cafe",
+      "ids": [
+        "a1",
+        "a2"
+      ],
+      "options": {
+        "target": "annotations"
+      }
+    },
+    {
+      "query": "ecology",
+      "ids": [
+        "a1"
+      ],
+      "options": {
+        "target": "annotations"
+      }
+    },
+    {
+      "query": "attachment:content:foo",
+      "ids": [],
+      "unknownIDs": [
+        "r1"
+      ]
+    },
+    {
+      "query": "-attachment:content:foo",
+      "ids": [
+        "r2",
+        "standalone"
+      ],
+      "unknownIDs": [
+        "r1"
+      ]
+    },
+    {
+      "query": "title:zoology OR attachment:content:foo",
+      "ids": [
+        "r2"
+      ],
+      "unknownIDs": [
+        "r1"
+      ]
+    },
+    {
+      "query": "title:missing attachment:content:foo",
+      "ids": []
+    },
+    {
+      "query": "standalone",
+      "ids": [
+        "standalone"
+      ]
+    },
+    {
+      "query": "year:>=2020",
+      "ids": [
+        "r1"
+      ]
+    },
+    {
+      "query": "title:missing OR title:cafe",
+      "ids": [
+        "r1"
+      ],
+      "evidenceQueries": [
+        "cafe"
+      ]
+    },
+    {
+      "query": "(title:cafe title:missing) OR title:ecology",
+      "ids": [
+        "r1"
+      ],
+      "evidenceQueries": [
+        "ecology"
+      ]
+    }
+  ]
+}
