@@ -1,5 +1,5 @@
 {
-  "repository": "jeetsukumaran/obsidian-zotero-notecraft",
+  "repository": "jeetsukumaran/obsidian-zotero-atomic-notecraft",
   "releaseBranch": "main",
   "ciWorkflow": "check.yml",
   "ciArtifact": "zotero-atomic-notecraft-review-assets",

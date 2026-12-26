@@ -99,7 +99,7 @@ Do not substitute screenshots from an older build as verification of this candid
 ## Source and repository gates
 
 - Publish source and releases from
-  [jeetsukumaran/obsidian-zotero-notecraft](https://github.com/jeetsukumaran/obsidian-zotero-notecraft).
+  [jeetsukumaran/obsidian-zotero-atomic-notecraft](https://github.com/jeetsukumaran/obsidian-zotero-atomic-notecraft).
   The repository must be accessible for directory review and installation.
 - Confirm the source archive contains all entries in `DEPENDENCY_SOURCES.json`
   and `DEPENDENCY_PACKAGES.json`. Its `upstream/` directory includes pinned
